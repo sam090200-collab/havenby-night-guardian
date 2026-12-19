@@ -13,7 +13,7 @@ filesystem_policy:
   read_write: [/sandbox/summary, /sandbox/logs, /sandbox/.openclaw, /sandbox/workspace, /tmp, /var/tmp, /dev/null]
 
 landlock:
-  compatibility: best_effort
+  compatibility: hard_requirement  # kernel 6.18 has Landlock; refuse to start without it
 
 process:
   run_as_user: sandbox

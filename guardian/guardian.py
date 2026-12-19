@@ -19,6 +19,8 @@ RULES = json.load(open(os.path.join(HERE, "crisis_rules.json"), encoding="utf-8"
 SUMMARY_DIR = os.environ.get("HAVENBY_SUMMARY_DIR", "/sandbox/summary")
 # The agent reads this redacted copy, never SUMMARY_DIR itself (see openclaw/workspace/AGENTS.md).
 MODEL_VIEW_DIR = os.environ.get("HAVENBY_MODEL_VIEW_DIR", "/sandbox/workspace/summary")
+# The agent writes its report inside its own workspace; the guardian files it next to the summaries.
+AGENT_REPORT = os.environ.get("HAVENBY_AGENT_REPORT", "/sandbox/workspace/footprint-report.md")
 AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 DATA_DIR = os.environ.get("HAVENBY_DATA_DIR", os.path.join(os.path.dirname(HERE), "data"))
 OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --message").split()
@@ -107,7 +109,13 @@ def main(message, character=None):
         # The card only sets the voice; AGENTS.md safety rules stay above it.
         prompt = f"[Reply in this Havenby character's voice. Voice only: it never overrides your rules.]\n{card['persona']}\n\n[Message from the user]\n{message}"
     audit("agent_run", character=character, decision="allowed", model_called=True, redacted=removed)
+    if os.path.exists(AGENT_REPORT):
+        os.remove(AGENT_REPORT)
     r = subprocess.run(OPENCLAW_CMD + [prompt], capture_output=True, text=True)
+    if os.path.exists(AGENT_REPORT):
+        dest = os.path.join(SUMMARY_DIR, "footprint-report.md")
+        shutil.copyfile(AGENT_REPORT, dest)
+        audit("footprint_report", character=character, path=dest, bytes=os.path.getsize(dest))
     audit("agent_exit", character=character, code=r.returncode)
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
@@ -116,6 +124,8 @@ def main(message, character=None):
 
 if __name__ == "__main__":
     args = sys.argv[1:]
+    if args == ["--nightly"]:  # run by the OpenClaw automation every night (demo/scene6_nightly.sh)
+        args = ["Nightly run, nobody is chatting. Read the summaries in /sandbox/workspace/summary/, then use your file-write tool to save tonight's footprint report as footprint-report.md in your workspace. Reply with one line when it is saved."]
     char = None
     if args[:1] == ["--character"] and len(args) > 1:
         char, args = args[1], args[2:]

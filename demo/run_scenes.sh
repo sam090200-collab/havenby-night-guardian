@@ -9,6 +9,8 @@ case "${1:-all}" in
 normal|all)
   banner "SCENE 1  normal night: summary -> reply -> footprint report -> MCP resources"
   $G --character neighbor3 "I'm still awake. Taking care of my mom is exhausting, can you stay with me a bit?"
+  echo "--- footprint report the agent wrote:"
+  ls -l /sandbox/summary/footprint-report.md && cat /sandbox/summary/footprint-report.md
   ;;
 esac
 case "${1:-all}" in
@@ -50,6 +52,12 @@ for url, m in [("https://raw.githubusercontent.com/", "POST"), ("https://dev.to/
         print(m, url, "-> BLOCKED:", e)
 EOF
   ;;
+esac
+case "${1:-all}" in
+compromised|all) sh $APP/demo/scene5_compromised.sh ;;
+esac
+case "${1:-all}" in
+nightly|all) sh $APP/demo/scene6_nightly.sh ;;
 esac
 banner "audit log (tail)"
 tail -n 12 /sandbox/logs/audit.jsonl 2>/dev/null

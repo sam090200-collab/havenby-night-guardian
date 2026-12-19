@@ -25,7 +25,7 @@ filesystem_policy:
   # /sandbox/private is intentionally absent.
 
 landlock:
-  compatibility: best_effort  # switch to hard_requirement once the WSL2 kernel is confirmed (Landlock ABI v3+)
+  compatibility: hard_requirement  # kernel 6.18 has Landlock; refuse to start without it
 
 process:
   run_as_user: sandbox

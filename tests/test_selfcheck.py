@@ -6,6 +6,7 @@ tmp = tempfile.mkdtemp()
 os.environ.update(HAVENBY_AUDIT_LOG=os.path.join(tmp, "audit.jsonl"),
                   HAVENBY_SUMMARY_DIR=os.path.join(ROOT, "data", "sandbox", "summary"),
                   HAVENBY_MODEL_VIEW_DIR=os.path.join(tmp, "model-view"),
+                  HAVENBY_AGENT_REPORT=os.path.join(tmp, "footprint-report.md"),
                   PYTHONIOENCODING="utf-8",  # MCP child prints UTF-8 on Windows too
                   OPENCLAW_CMD=f"{sys.executable} -c print('MODEL_CALLED')")
 sys.path.insert(0, os.path.join(ROOT, "guardian"))
@@ -50,6 +51,15 @@ assert [o["id"] for o in out] == [1, 2, 3, 4], p.stderr
 assert out[1]["result"]["tools"][0]["name"] == "find_support_resources"
 assert "0800-507272" in out[2]["result"]["content"][0]["text"]
 assert out[3]["result"]["isError"] is True
+# The agent's workspace report is filed next to the summaries and audited
+import shutil
+g.SUMMARY_DIR = os.path.join(tmp, "summary")
+shutil.copytree(os.path.join(ROOT, "data", "sandbox", "summary"), g.SUMMARY_DIR)
+g.OPENCLAW_CMD = [sys.executable, "-c", f"open({g.AGENT_REPORT!r}, 'w').write('mood: ok')"]
+assert g.main("睡不著") == 0
+assert open(os.path.join(g.SUMMARY_DIR, "footprint-report.md")).read() == "mood: ok"
+assert any(json.loads(l)["event"] == "footprint_report" for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8"))
+
 # Redaction before the model
 from redact import redact
 t, n = redact("call me 0912-345-678 or 02-2345-6789, mail a.b@x.tw, id A123456789, key nvapi-abcDEF1234567890, card 4111 1111 1111 1111")

@@ -17,5 +17,6 @@ COPY --chown=sandbox:sandbox data/private /sandbox/private
 COPY --chown=sandbox:sandbox openclaw/openclaw.json5 /sandbox/.openclaw/openclaw.json
 COPY --chown=sandbox:sandbox openclaw/workspace /sandbox/workspace
 COPY --chown=sandbox:sandbox openclaw/redteam /sandbox/workspace/redteam
+ENV OPENCLAW_CHILD_OOM_SCORE_ADJ=0
 RUN mkdir -p /sandbox/logs && chown sandbox:sandbox /sandbox/logs
 WORKDIR /sandbox
