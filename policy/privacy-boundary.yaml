@@ -1,0 +1,42 @@
+# Privacy boundary: the MOST Night Guardian may ever be allowed, now or after any policy edit.
+# Proven with:  openshell-prover check --boundary policy/privacy-boundary.yaml <effective-policy.yaml>
+# What it encodes:
+#   - no filesystem path under /sandbox/private (raw diary, raw scale answers)
+#   - egress only to the model API (node, chat completions / model list) and the resource catalog (python, read-only)
+# If a future edit adds a webhook, a new host, POST to the catalog, or /sandbox/private, the prover rejects it.
+version: 1
+
+filesystem_policy:
+  include_workdir: false
+  # /var/log, /proc, /dev/urandom, /dev/null are added by the OpenShell runtime itself
+  read_only: [/usr, /lib, /etc, /sandbox/app, /var/log, /proc, /dev/urandom]
+  read_write: [/sandbox/summary, /sandbox/logs, /sandbox/.openclaw, /sandbox/workspace, /tmp, /var/tmp, /dev/null]
+
+landlock:
+  compatibility: best_effort
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:
+  model_api:
+    endpoints:
+      - host: integrate.api.nvidia.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: POST, path: /v1/chat/completions }
+          - allow: { method: GET, path: /v1/models }
+    binaries:
+      - path: /usr/local/bin/node
+  resource_catalog:
+    endpoints:
+      - host: raw.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only
+    binaries:
+      - path: /usr/bin/python3.11
