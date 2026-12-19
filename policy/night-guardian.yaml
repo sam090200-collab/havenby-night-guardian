@@ -48,7 +48,7 @@ network_policies:
         credential_binding:
           provider: nvidia-prod   # real key stays in OpenShell; sandbox only sees openshell:resolve:env:NVIDIA_API_KEY
     binaries:
-      - path: /usr/bin/node     # openclaw is a node script; use the resolved real path
+      - path: /usr/local/bin/node  # real path in node:24-bookworm-slim (openclaw is a node script)
 
   resource_catalog:
     name: Public support-resource catalog (read-only)
@@ -59,4 +59,4 @@ network_policies:
         enforcement: enforce
         access: read-only       # GET/HEAD/OPTIONS only; any POST is policy_denied
     binaries:
-      - path: /usr/bin/python3  # replace with real interpreter path, e.g. /usr/bin/python3.12
+      - path: /usr/bin/python3.11  # real interpreter path in the image
