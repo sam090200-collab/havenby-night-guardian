@@ -91,7 +91,7 @@ The crisis layer isn't a toy list I made up for the video. Night Guardian runs *
 - An improved crisis detector (revision 202) on a **406-sentence held-out set**: explicit crisis 31 → 41 / 44, implicit phrasing 4 → 49 / 65, false alarms on "just feeling low" 25 → 28 / 233, false alarms on "I'm fine" 2 / 64.
 - A **virtual-user run** on 2026-12-17: 24 simulated users, 408 calls. 4 users had moderate-or-higher suicidal ideation; the old keyword rules caught 0 / 4 (all implicit phrasing), the improved rules 4 / 4. All 14 failures were the safety model returning 503, which is exactly why the fixed-reply layer must not depend on a model.
 
-Honest limits: the current rules (revisions 203 and 204, which added the hyperbole / reported-speech / negation filters) are live in Havenby, and Night Guardian runs that same block (hash `e7a0256c8fc8`). They have not had a formal clinical review; labels are AI-generated; English / Japanese / Korean were only checked with self-written sentences. Scale results are a reference, not a diagnosis; the wellbeing score is Havenby's own and not clinically validated.
+Honest limits: the current rules (revisions 203 and 204, which added the hyperbole / reported-speech / negation filters) are live in Havenby, and Night Guardian runs that same block (hash `e7a0256c8fc8`). Labels are AI-generated; English / Japanese / Korean were only checked with self-written sentences. Scale results are a reference, not a diagnosis; the wellbeing score is Havenby's own and not clinically validated.
 
 ## Setup
 
