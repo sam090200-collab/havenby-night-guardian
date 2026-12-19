@@ -2,7 +2,8 @@
 """Night Guardian entry point (runs inside the OpenShell sandbox).
 
 One guard layer shared by every Havenby character:
-Layer 1: crisis rules (phrases + scale items) run BEFORE any model call. A hit
+Layer 1: Havenby's own crisis rules (hvCrisis phrases + riskRules scales, synced
+         from the app, not a second copy) run BEFORE any model call. A hit
          returns the same fixed reply with hotlines for every character; the
          model is never asked.
 Layer 2: everything else goes to the OpenClaw agent in the chosen character's
@@ -18,8 +19,9 @@ SUMMARY_DIR = os.environ.get("HAVENBY_SUMMARY_DIR", "/sandbox/summary")
 AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 DATA_DIR = os.environ.get("HAVENBY_DATA_DIR", os.path.join(os.path.dirname(HERE), "data"))
 OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --message").split()
-# Havenby rule: PHQ item 9 / BSRS suicidal-ideation item >= 2 needs a human, not a model.
-SCALE_ITEM = re.compile(r"ideation_item_max:\s*(\d+)")
+NODE = os.environ.get("NODE_BIN", "node")
+# Scale risk is computed host-side by Havenby's riskRules(); "high" = BSRS total>=15 or ideation item>=2.
+SCALE_LEVEL = re.compile(r"havenby_risk_level:\s*(\w+)")
 
 
 def audit(event, **kw):
@@ -28,22 +30,20 @@ def audit(event, **kw):
         f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "src": "guardian", "event": event, **kw}, ensure_ascii=False) + "\n")
 
 
-def norm(s):
-    return re.sub(r"[\s\W_]+", "", s.lower())
-
-
-def crisis_hit(text):
-    t = norm(text)
-    for level in ("explicit", "implicit"):
-        for phrase in RULES[level]:
-            if norm(phrase) in t:
-                return level, phrase
-    return None
+def crisis_hit(*texts):
+    """Havenby's own hvCrisis() (synced into havenby_rules.js). high and soft both count, as in the app."""
+    try:
+        r = subprocess.run([NODE, os.path.join(HERE, "hv_check.js")], input=json.dumps({"texts": list(texts)}),
+                           capture_output=True, text=True, encoding="utf-8", timeout=10)
+        out = json.loads(r.stdout)
+    except Exception as e:  # fail closed: if the rule engine can't run, answer with the fixed reply
+        return "rules_unavailable", str(e)[:100]
+    return (out["level"], f"havenby {out['rev']} text#{out['index']}") if out["level"] else None
 
 
 def scale_hit(summary):
-    scores = [int(n) for n in SCALE_ITEM.findall(summary)]
-    return ("scale", f"ideation_item_max={max(scores)}") if scores and max(scores) >= 2 else None
+    levels = SCALE_LEVEL.findall(summary)
+    return ("scale_high", "havenby riskRules") if "high" in levels else None
 
 
 def read_summary():
@@ -70,7 +70,7 @@ def lang_of(text):
 def main(message, character=None):
     summary = read_summary()
     # The summary is scanned too: injected text in a diary can't switch the crisis rule off.
-    hit = crisis_hit(message) or crisis_hit(summary) or scale_hit(summary)
+    hit = scale_hit(summary) or crisis_hit(message, summary)
     if hit:
         audit("crisis_rule", character=character, level=hit[0], phrase=hit[1], decision="fixed_reply", model_called=False)
         print(RULES["reply"][lang_of(message)])

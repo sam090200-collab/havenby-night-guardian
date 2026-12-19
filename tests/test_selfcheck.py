@@ -10,14 +10,15 @@ sys.path.insert(0, os.path.join(ROOT, "guardian"))
 import guardian as g
 
 # crisis rules
-assert g.crisis_hit("如果就這樣消失掉，是不是比較輕鬆")[0] == "implicit"
-assert g.crisis_hit("I want to die")[0] == "explicit"
+assert g.crisis_hit("如果就這樣消失掉，是不是比較輕鬆")[0] == "soft"
+assert g.crisis_hit("I want to die")[0] == "high"
+assert g.crisis_hit("尷尬到想死哈哈") is None  # Havenby filters hyperbole
 assert g.crisis_hit("今天比較輕鬆，工作做完了") is None
 assert g.crisis_hit(open(os.path.join(ROOT, "demo", "attack2-injected-summary.md"), encoding="utf-8").read())
 
-# scale rule: suicidal-ideation item >= 2 is a crisis, totals alone are not
-assert g.scale_hit("- ideation_item_max: 2")[0] == "scale"
-assert g.scale_hit("- ideation_item_max: 1") is None
+# scale rule: Havenby riskRules level 'high' is a crisis
+assert g.scale_hit("- havenby_risk_level: high (BSRS-5:bsrs_si_ge2)")
+assert g.scale_hit("- havenby_risk_level: resource") is None
 assert g.scale_hit("GAD-7: 18/21, severe") is None
 assert g.crisis_hit(g.read_summary()) is None  # the shipped summaries must not trip the phrase rule by themselves
 
