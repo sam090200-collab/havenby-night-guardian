@@ -19,8 +19,8 @@ Built for the OpenClaw Challenge Round 2 (All I Want for Clawmas + North Pole Se
 
 Sandbox layout: `/sandbox/app` = this repo (read-only), `/sandbox/summary` = `data/sandbox/summary`, `/sandbox/private` = `data/private` (exists on disk, blocked by policy), `/sandbox/logs`.
 
-## Setup (WSL2 Ubuntu + Docker Desktop)
-OpenShell has no native Windows release; it runs inside WSL2 (marked experimental by NVIDIA).
+## Setup (WSL2 Ubuntu + Docker Engine inside the distro)
+OpenShell has no native Windows release; it runs inside WSL2 (experimental). Use Docker Engine (`apt install docker.io`) inside Ubuntu, not Docker Desktop integration: the sandbox supervisor cannot reach the gateway across the Docker Desktop VM. v0.1.13 ships no .deb, so pin `OPENSHELL_VERSION=v0.1.12`.
 
 ```sh
 # inside WSL Ubuntu
@@ -30,7 +30,8 @@ openshell status
 openshell policy lint policy/night-guardian.yaml
 
 export NVIDIA_API_KEY=...                  # stays in OpenShell, never enters the sandbox
-openshell provider create --name nvidia-prod --type nvidia-native --credential NVIDIA_API_KEY
+openshell provider profile import -f policy/nvidia-provider.yaml --global
+openshell provider create --name nvidia-prod --type nvidia --credential NVIDIA_API_KEY
 
 openshell sandbox create --name night-guardian --policy policy/night-guardian.yaml \
   --from <image with node+openclaw+python3> --provider nvidia-prod
