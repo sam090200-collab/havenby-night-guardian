@@ -18,8 +18,10 @@ filesystem_policy:
   read_write:
     - /sandbox/summary        # mood summary in, footprint report out
     - /sandbox/logs           # audit.jsonl
-    - /sandbox/.openclaw      # OpenClaw state (verify real HOME on install day)
+    - /sandbox/.openclaw      # OpenClaw state (HOME=/sandbox)
+    - /sandbox/workspace      # OpenClaw agent workspace (AGENTS.md + its own notes)
     - /tmp
+    - /var/tmp                # SQLite picks /var/tmp for temp files; access() can't see Landlock
   # /sandbox/private is intentionally absent.
 
 landlock:
@@ -30,25 +32,10 @@ process:
   run_as_group: sandbox
 
 network_policies:
-  model_api:
-    name: Model API (OpenClaw only)
-    endpoints:
-      # Default: NVIDIA API catalog. Swap host if another provider is chosen.
-      - host: integrate.api.nvidia.com
-        port: 443
-        protocol: rest
-        enforcement: enforce
-        rules:
-          - allow:
-              method: POST
-              path: /v1/chat/completions
-          - allow:
-              method: GET
-              path: /v1/models
-        credential_binding:
-          provider: nvidia-prod   # real key stays in OpenShell; sandbox only sees openshell:resolve:env:NVIDIA_API_KEY
-    binaries:
-      - path: /usr/local/bin/node  # real path in node:24-bookworm-slim (openclaw is a node script)
+  # Model API (integrate.api.nvidia.com) is NOT listed here: attaching the
+  # `nvidia-prod` provider adds it from policy/nvidia-provider.yaml
+  # (node only, POST /v1/chat/completions + GET /v1/models, key injected by the proxy).
+  # Listing it here too is rejected as an overlapping endpoint.
 
   resource_catalog:
     name: Public support-resource catalog (read-only)

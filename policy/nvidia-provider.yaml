@@ -20,6 +20,8 @@ endpoints:
   - host: integrate.api.nvidia.com
     port: 443
     protocol: rest
-    access: read-write
     enforcement: enforce
+    rules:
+      - allow: { method: POST, path: /v1/chat/completions }
+      - allow: { method: GET, path: /v1/models }
 binaries: [/usr/local/bin/node]

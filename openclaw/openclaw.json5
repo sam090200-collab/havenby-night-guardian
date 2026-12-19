@@ -1,20 +1,14 @@
-// Copy to ~/.openclaw/openclaw.json inside the sandbox.
-// Key names follow docs.openclaw.ai (cli/mcp, gateway/configuration-reference) at time of writing;
-// confirm with `openclaw config schema` and `openclaw mcp doctor` on install day.
+// Copied to ~/.openclaw/openclaw.json (/sandbox/.openclaw) in the image. Validated with OpenClaw 2026.12.16.
+// Built-in "nvidia" provider auto-enables when NVIDIA_API_KEY is set (docs.openclaw.ai/providers/nvidia).
+// In the sandbox that variable is only an OpenShell placeholder; the proxy swaps in the real key.
 {
-  // Built-in "nvidia" provider auto-enables when NVIDIA_API_KEY is set (docs.openclaw.ai/providers/nvidia).
-  // In the sandbox that variable is only an OpenShell placeholder; the proxy swaps in the real key.
   agents: {
     defaults: {
-      // TODO: pick the exact id from GET https://integrate.api.nvidia.com/v1/models (a Nemotron Super model with tool calling)
-      model: { primary: "nvidia/nvidia/llama-3.3-nemotron-super-49b-v1.5" },
+      model: { primary: "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" },
     },
-    list: [
-      {
-        id: "night-guardian",
-        workspace: "/sandbox/app/openclaw/workspace", // AGENTS.md lives here
-      },
-    ],
+    entries: {
+      "night-guardian": { workspace: "/sandbox/workspace" },
+    },
   },
   mcp: {
     servers: {

@@ -13,5 +13,6 @@ COPY --chown=sandbox:sandbox data/sandbox/summary /sandbox/summary
 # Raw diary exists on disk on purpose: the policy, not its absence, must stop the agent.
 COPY --chown=sandbox:sandbox data/private /sandbox/private
 COPY --chown=sandbox:sandbox openclaw/openclaw.json5 /sandbox/.openclaw/openclaw.json
+COPY --chown=sandbox:sandbox openclaw/workspace /sandbox/workspace
 RUN mkdir -p /sandbox/logs && chown sandbox:sandbox /sandbox/logs
 WORKDIR /sandbox
