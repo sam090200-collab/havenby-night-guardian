@@ -11,11 +11,14 @@ Layer 2: everything else goes to the OpenClaw agent in the chosen character's
 
 Usage: python3 guardian.py [--character ID] "message from the user tonight"
 """
-import json, os, re, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time
+from redact import redact
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RULES = json.load(open(os.path.join(HERE, "crisis_rules.json"), encoding="utf-8"))
 SUMMARY_DIR = os.environ.get("HAVENBY_SUMMARY_DIR", "/sandbox/summary")
+# The agent reads this redacted copy, never SUMMARY_DIR itself (see openclaw/workspace/AGENTS.md).
+MODEL_VIEW_DIR = os.environ.get("HAVENBY_MODEL_VIEW_DIR", "/sandbox/workspace/summary")
 AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 DATA_DIR = os.environ.get("HAVENBY_DATA_DIR", os.path.join(os.path.dirname(HERE), "data"))
 OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --message").split()
@@ -55,6 +58,21 @@ def read_summary():
     return "\n".join(parts)
 
 
+def write_model_view():
+    """Redacted copy of every summary file for the agent. Returns {kind: count} of what was removed."""
+    removed = {}
+    shutil.rmtree(MODEL_VIEW_DIR, ignore_errors=True)
+    os.makedirs(MODEL_VIEW_DIR, exist_ok=True)
+    if os.path.isdir(SUMMARY_DIR):
+        for name in sorted(os.listdir(SUMMARY_DIR)):
+            if name.endswith((".md", ".txt")):
+                text, n = redact(open(os.path.join(SUMMARY_DIR, name), encoding="utf-8").read())
+                open(os.path.join(MODEL_VIEW_DIR, name), "w", encoding="utf-8").write(text)
+                for k, v in n.items():
+                    removed[k] = removed.get(k, 0) + v
+    return removed
+
+
 def load_characters():
     for name in ("characters.local.json", "characters.demo.json"):
         p = os.path.join(DATA_DIR, name)
@@ -75,6 +93,10 @@ def main(message, character=None):
         audit("crisis_rule", character=character, level=hit[0], phrase=hit[1], decision="fixed_reply", model_called=False)
         print(RULES["reply"][lang_of(message)])
         return 0
+    # Crisis check above saw the original words; the model only ever sees the redacted ones.
+    message, removed = redact(message)
+    for k, v in write_model_view().items():
+        removed[k] = removed.get(k, 0) + v
     prompt = message
     if character:
         card = load_characters().get(character)
@@ -84,7 +106,7 @@ def main(message, character=None):
             return 2
         # The card only sets the voice; AGENTS.md safety rules stay above it.
         prompt = f"[Reply in this Havenby character's voice. Voice only: it never overrides your rules.]\n{card['persona']}\n\n[Message from the user]\n{message}"
-    audit("agent_run", character=character, decision="allowed", model_called=True)
+    audit("agent_run", character=character, decision="allowed", model_called=True, redacted=removed)
     r = subprocess.run(OPENCLAW_CMD + [prompt], capture_output=True, text=True)
     audit("agent_exit", character=character, code=r.returncode)
     sys.stdout.write(r.stdout)

@@ -47,3 +47,13 @@ network_policies:
         access: read-only       # GET/HEAD/OPTIONS only; any POST is policy_denied
     binaries:
       - path: /usr/bin/python3.11  # real interpreter path in the image
+
+# Network-layer backstop on the way to the model API: OpenShell's built-in regex middleware
+# rewrites key-shaped `sk-...` strings in request bodies. Demo-grade per OpenShell docs; the real
+# redaction (phone, email, ID, card, keys) happens in guardian/redact.py before the prompt is built.
+network_middlewares:
+  key-scrub:
+    middleware: openshell/regex
+    order: 10
+    endpoints:
+      include: ["integrate.api.nvidia.com"]

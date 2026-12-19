@@ -49,3 +49,11 @@ network_policies:
         access: read-only
     binaries:
       - path: /usr/bin/python3.11
+network_middlewares:
+  key-scrub:
+    name: key-scrub
+    middleware: openshell/regex
+    order: 10
+    endpoints:
+      include:
+        - integrate.api.nvidia.com

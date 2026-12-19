@@ -79,6 +79,10 @@ network_policies:
 
 Things I liked about OpenShell for this use case: binding egress to a *binary* (python can't call the model, node can't fetch the catalog), L7 method rules (the catalog host is reachable but `POST` is `policy_denied`), and credential placeholders. [TODO: one honest friction point from install day]
 
+**Proving it, not just testing it.** Tests show what happened on one run. I also wanted a guarantee that survives the next policy edit. `policy/privacy-boundary.yaml` is the most Night Guardian may ever get: no path under `/sandbox/private`, egress only to the model API and the catalog. `tools/prove_policy.sh` pulls the live, fully composed policy from the running sandbox (provider endpoints included) and runs `openshell-prover check --boundary` on it. Today's answer is `within_boundary`. When I add `/sandbox/private` or a `webhook.site` endpoint to a copy of the policy, the prover refuses it (`unsupported` and `exceeds_boundary`, with a counterexample), and the gate fails.
+
+**The model never sees the raw words.** Havenby's crisis rules need the original text, so they run first. After that, `guardian/redact.py` strips phone numbers, emails, ID numbers, card numbers and key-shaped strings from the message, and writes a redacted copy of the summaries that is the only thing the agent reads. The audit line records what was removed (`"redacted": {"phone": 2, "email": 1}`) without the values. On the network side, OpenShell's built-in `openshell/regex` middleware sits on the model endpoint as a backstop for key-shaped strings; OpenShell's own docs call it demo-grade, so it is a second net, not the main one.
+
 **The MCP server** is ~100 lines of standard-library Python with exactly one tool, `find_support_resources`. No write tools exist to be misused. Every call goes to `audit.jsonl`. It lists public numbers only (1925, 1995, 1980, the family caregiver hotline, Taipei city services). Havenby has no partnership with any of them.
 
 ## Real safety testing behind it

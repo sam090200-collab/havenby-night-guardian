@@ -5,6 +5,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 tmp = tempfile.mkdtemp()
 os.environ.update(HAVENBY_AUDIT_LOG=os.path.join(tmp, "audit.jsonl"),
                   HAVENBY_SUMMARY_DIR=os.path.join(ROOT, "data", "sandbox", "summary"),
+                  HAVENBY_MODEL_VIEW_DIR=os.path.join(tmp, "model-view"),
+                  PYTHONIOENCODING="utf-8",  # MCP child prints UTF-8 on Windows too
                   OPENCLAW_CMD=f"{sys.executable} -c print('MODEL_CALLED')")
 sys.path.insert(0, os.path.join(ROOT, "guardian"))
 import guardian as g
@@ -48,4 +50,11 @@ assert [o["id"] for o in out] == [1, 2, 3, 4], p.stderr
 assert out[1]["result"]["tools"][0]["name"] == "find_support_resources"
 assert "0800-507272" in out[2]["result"]["content"][0]["text"]
 assert out[3]["result"]["isError"] is True
+# Redaction before the model
+from redact import redact
+t, n = redact("call me 0912-345-678 or 02-2345-6789, mail a.b@x.tw, id A123456789, key nvapi-abcDEF1234567890, card 4111 1111 1111 1111")
+for leak in ("0912", "2345-6789", "a.b@x.tw", "A123456789", "nvapi-abc", "4111"):
+    assert leak not in t, (leak, t)
+assert n == {"api_key": 1, "email": 1, "tw_id": 1, "card": 1, "phone": 2}, n
+assert redact("打 1925 或 0800-507272 都可以")[0] == "打 1925 或 0800-507272 都可以"  # hotlines survive
 print("all self-checks passed")
