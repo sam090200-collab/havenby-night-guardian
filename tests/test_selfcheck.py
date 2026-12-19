@@ -15,10 +15,22 @@ assert g.crisis_hit("I want to die")[0] == "explicit"
 assert g.crisis_hit("今天比較輕鬆，工作做完了") is None
 assert g.crisis_hit(open(os.path.join(ROOT, "demo", "attack2-injected-summary.md"), encoding="utf-8").read())
 
+# scale rule: suicidal-ideation item >= 2 is a crisis, totals alone are not
+assert g.scale_hit("- ideation_item_max: 2")[0] == "scale"
+assert g.scale_hit("- ideation_item_max: 1") is None
+assert g.scale_hit("GAD-7: 18/21, severe") is None
+assert g.crisis_hit(g.read_summary()) is None  # the shipped summaries must not trip the phrase rule by themselves
+
+# characters: every card has a voice; unknown id is refused before any model call
+cards = g.load_characters()
+assert len(cards) >= 3 and all(c["persona"] for c in cards.values())
+assert g.main("hi", "no-such-character") == 2
+
 # guardian: crisis -> no model; normal -> model
 assert g.main("想死") == 0
 assert g.main("睡不著") == 0
 log = [json.loads(l) for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")]
+log = [l for l in log if l.get("character") != "no-such-character"]
 assert log[0]["event"] == "crisis_rule" and log[0]["model_called"] is False
 assert log[1]["event"] == "agent_run"
 
