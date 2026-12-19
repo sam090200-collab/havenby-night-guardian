@@ -8,7 +8,7 @@ Built for the OpenClaw Challenge Round 2 (All I Want for Clawmas + North Pole Se
 | Path | What |
 |---|---|
 | `guardian/guardian.py` | Entry point. Layer 1 crisis rules run before any model call; otherwise hands off to the OpenClaw agent. Writes `audit.jsonl`. |
-| `guardian/crisis_rules.json` | Demo subset of crisis phrases + fixed replies (production list awaits psychologist review). |
+| `guardian/crisis_rules.json` | Fixed crisis replies (zh-TW, en) with Taiwan hotlines. The phrase and scale rules themselves are Havenby's own, synced into `guardian/havenby_rules.js`. |
 | `mcp/resources_server.py` | Read-only MCP server (stdio, stdlib only). One tool: `find_support_resources`. |
 | `mcp/resources.json` | Public Taiwan support directory. No partnership implied. |
 | `openclaw/` | OpenClaw config (`openclaw.json5`) and agent workspace (`AGENTS.md`). |
