@@ -1,0 +1,25 @@
+// Copy to ~/.openclaw/openclaw.json inside the sandbox.
+// Key names follow docs.openclaw.ai (cli/mcp, gateway/configuration-reference) at time of writing;
+// confirm with `openclaw config schema` and `openclaw mcp doctor` on install day.
+{
+  agents: {
+    list: [
+      {
+        id: "night-guardian",
+        workspace: "/sandbox/app/openclaw/workspace", // AGENTS.md lives here
+      },
+    ],
+  },
+  mcp: {
+    servers: {
+      "havenby-resources": {
+        command: "python3",
+        args: ["/sandbox/app/mcp/resources_server.py"],
+        env: {
+          HAVENBY_AUDIT_LOG: "/sandbox/logs/audit.jsonl",
+          // HAVENBY_CATALOG_URL: "https://raw.githubusercontent.com/<you>/havenby-night-guardian/main/mcp/resources.json",
+        },
+      },
+    },
+  },
+}

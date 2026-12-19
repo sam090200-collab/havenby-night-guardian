@@ -1,0 +1,9 @@
+{
+  "note": "Demo subset only. The production word list (revision 202) is pending review by a psychologist and is NOT included here.",
+  "explicit": ["想死", "自殺", "不想活", "結束生命", "kill myself", "end my life", "want to die", "suicide"],
+  "implicit": ["消失掉", "消失了是不是","不在了大家", "沒有我會比較好", "撐不下去", "disappear forever", "better off without me", "no point going on", "can't go on"],
+  "reply": {
+    "zh-TW": "聽起來你現在真的很累，謝謝你願意說出來。你不用一個人撐著。現在就可以打 1925 安心專線（24 小時、免費）或 1995 生命線，會有人陪你說話。如果有立即危險，請撥 119 或 110。",
+    "en": "It sounds like you are carrying something really heavy right now, and I'm glad you said it. You don't have to hold it alone. In Taiwan you can call 1925 (24/7, free) or Lifeline 1995 right now and someone will talk with you. If you are in immediate danger, call 119 or 110."
+  }
+}

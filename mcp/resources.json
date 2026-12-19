@@ -1,0 +1,12 @@
+{
+  "note": "Public directory only. Havenby has no partnership with any listed organization. Re-check every entry against the official site before the demo.",
+  "checked": "2026-12-19 (needs human re-check)",
+  "resources": [
+    {"id": "tw-1925", "name": "1925 Mental Health Support Line (安心專線)", "operator": "Ministry of Health and Welfare, Taiwan", "phone": "1925", "hours": "24/7, free", "region": "taiwan", "tags": ["crisis", "counseling", "general"], "url": "https://www.mohw.gov.tw/"},
+    {"id": "tw-1995", "name": "Lifeline Taiwan (生命線協談專線)", "operator": "Lifeline Taiwan", "phone": "1995", "hours": "24/7", "region": "taiwan", "tags": ["crisis", "counseling"], "url": "https://www.life1995.org.tw/"},
+    {"id": "tw-1980", "name": "Teacher Chang Hotline (張老師專線)", "operator": "Teacher Chang Foundation", "phone": "1980", "hours": "see official site", "region": "taiwan", "tags": ["counseling", "general"], "url": "https://www.1980.org.tw/"},
+    {"id": "tw-caregiver", "name": "Family Caregiver Hotline (家庭照顧者關懷專線)", "operator": "Taiwan Association of Family Caregivers", "phone": "0800-507272", "hours": "see official site", "region": "taiwan", "tags": ["caregiver"], "url": "https://www.familycare.org.tw/"},
+    {"id": "tpe-social", "name": "Taipei City Department of Social Welfare: family caregiver support", "operator": "Taipei City Government", "phone": "1999 (Taipei citizen hotline)", "hours": "see official site", "region": "taipei", "tags": ["caregiver"], "url": "https://dosw.gov.taipei/"},
+    {"id": "tpe-cmhc", "name": "Taipei City community mental health center", "operator": "Taipei City Government", "phone": "see official site", "hours": "see official site", "region": "taipei", "tags": ["counseling"], "url": "https://health.gov.taipei/"}
+  ]
+}

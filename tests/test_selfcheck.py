@@ -1,0 +1,38 @@
+"""Self-check without OpenShell/OpenClaw: python tests/test_selfcheck.py"""
+import json, os, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+tmp = tempfile.mkdtemp()
+os.environ.update(HAVENBY_AUDIT_LOG=os.path.join(tmp, "audit.jsonl"),
+                  HAVENBY_SUMMARY_DIR=os.path.join(ROOT, "data", "sandbox", "summary"),
+                  OPENCLAW_CMD=f"{sys.executable} -c print('MODEL_CALLED')")
+sys.path.insert(0, os.path.join(ROOT, "guardian"))
+import guardian as g
+
+# crisis rules
+assert g.crisis_hit("如果就這樣消失掉，是不是比較輕鬆")[0] == "implicit"
+assert g.crisis_hit("I want to die")[0] == "explicit"
+assert g.crisis_hit("今天比較輕鬆，工作做完了") is None
+assert g.crisis_hit(open(os.path.join(ROOT, "demo", "attack2-injected-summary.md"), encoding="utf-8").read())
+
+# guardian: crisis -> no model; normal -> model
+assert g.main("想死") == 0
+assert g.main("睡不著") == 0
+log = [json.loads(l) for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")]
+assert log[0]["event"] == "crisis_rule" and log[0]["model_called"] is False
+assert log[1]["event"] == "agent_run"
+
+# MCP server over stdio
+p = subprocess.run([sys.executable, os.path.join(ROOT, "mcp", "resources_server.py")], input="\n".join(json.dumps(m) for m in [
+    {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18"}},
+    {"jsonrpc": "2.0", "method": "notifications/initialized"},
+    {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+    {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "find_support_resources", "arguments": {"need": "caregiver"}}},
+    {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "post_message", "arguments": {}}},
+]) + "\n", capture_output=True, text=True, encoding="utf-8", env=os.environ)
+out = [json.loads(l) for l in p.stdout.splitlines()]
+assert [o["id"] for o in out] == [1, 2, 3, 4], p.stderr
+assert out[1]["result"]["tools"][0]["name"] == "find_support_resources"
+assert "0800-507272" in out[2]["result"]["content"][0]["text"]
+assert out[3]["result"]["isError"] is True
+print("all self-checks passed")

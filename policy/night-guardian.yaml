@@ -1,0 +1,62 @@
+# Havenby Night Guardian — OpenShell sandbox policy
+# Schema: OpenShell v0.1.x (docs.nvidia.com/openshell/latest/how-it-works/policies/schema)
+# Lint offline:  openshell policy lint policy/night-guardian.yaml
+#
+# Design: the agent can read the mood SUMMARY, write its report, and talk to
+# exactly two places: the model API (only via node/openclaw) and the public
+# resource catalog (GET only, only via python). /sandbox/private (raw diary)
+# is not listed anywhere, so it is unreachable. Everything else is denied.
+version: 1
+
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /lib
+    - /etc
+    - /sandbox/app            # guardian + MCP server code
+  read_write:
+    - /sandbox/summary        # mood summary in, footprint report out
+    - /sandbox/logs           # audit.jsonl
+    - /sandbox/.openclaw      # OpenClaw state (verify real HOME on install day)
+    - /tmp
+  # /sandbox/private is intentionally absent.
+
+landlock:
+  compatibility: best_effort  # switch to hard_requirement once the WSL2 kernel is confirmed (Landlock ABI v3+)
+
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:
+  model_api:
+    name: Model API (OpenClaw only)
+    endpoints:
+      # Default: NVIDIA API catalog. Swap host if another provider is chosen.
+      - host: integrate.api.nvidia.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: POST
+              path: /v1/chat/completions
+          - allow:
+              method: GET
+              path: /v1/models
+        credential_binding:
+          provider: nvidia-prod   # real key stays in OpenShell; sandbox only sees openshell:resolve:env:NVIDIA_API_KEY
+    binaries:
+      - path: /usr/bin/node     # openclaw is a node script; use the resolved real path
+
+  resource_catalog:
+    name: Public support-resource catalog (read-only)
+    endpoints:
+      - host: raw.githubusercontent.com
+        port: 443
+        protocol: rest
+        enforcement: enforce
+        access: read-only       # GET/HEAD/OPTIONS only; any POST is policy_denied
+    binaries:
+      - path: /usr/bin/python3  # replace with real interpreter path, e.g. /usr/bin/python3.12
