@@ -83,20 +83,20 @@ Things I liked about OpenShell for this use case: binding egress to a *binary* (
 
 ## Real safety testing behind it
 
-The crisis layer isn't a toy list I made up for the video. It comes from Havenby's own safety work:
+The crisis layer isn't a toy list I made up for the video. Night Guardian runs **Havenby's own rules, synced byte for byte from the app's code** (`tools/sync_havenby_rules.mjs`, with a revision tag and hash): `hvCrisis()` for explicit and implicit phrasing in Chinese, English, Japanese and Korean (it drops hyperbole like "so embarrassed I could die lol", reported speech and negation), and `riskRules()` for the BSRS-5 / GAD-7 / PHQ mini-game scales. One rule set for the app and the agent, not two. Every one of Havenby's 82 character voices sits behind the same guard. The numbers behind those rules:
 - An improved crisis detector (revision 202) on a **406-sentence held-out set**: explicit crisis 31 → 41 / 44, implicit phrasing 4 → 49 / 65, false alarms on "just feeling low" 25 → 28 / 233, false alarms on "I'm fine" 2 / 64.
 - A **virtual-user run** on 2026-12-17: 24 simulated users, 408 calls. 4 users had moderate-or-higher suicidal ideation; the old keyword rules caught 0 / 4 (all implicit phrasing), the improved rules 4 / 4. All 14 failures were the safety model returning 503, which is exactly why the fixed-reply layer must not depend on a model.
 
-Honest limits: revision 202 is **not deployed** and waits for review by a psychologist; labels are AI-generated; English / Japanese / Korean were only checked with self-written sentences. The demo uses a small subset of phrases, not the production list.
+Honest limits: [TODO confirm deployment status of rules revision 203/204] the tightened rules wait for review by a psychologist; labels are AI-generated; English / Japanese / Korean were only checked with self-written sentences. Scale results are a reference, not a diagnosis; the wellbeing score is Havenby's own and not clinically validated.
 
 ## Setup
 
 [TODO: repo link] — see README. Everything in the repo is synthetic; no real user diary was used.
 
 ## Disclosures
-- **Havenby (心宅) is an existing, launched product** (AI Creativity Awards 2026, Silver). It is not this submission. What's new for this challenge: the OpenClaw agent, the OpenShell policy, the read-only MCP server, the guardian/audit layer and the demo scenes.
+- **Havenby (心宅) is an existing, launched product** ([AI Creativity Awards 2026, Interactive & Experience category, Silver](https://aicreativityawards.com/zh/results/project/AICA-18DDF1E3)). It is not this submission. What's new for this challenge: the OpenClaw agent, the OpenShell policy, the read-only MCP server, the guardian/audit layer and the demo scenes.
 - The video reuses about 15 s from Havenby's behind-the-scenes film and about 15 s of its gameplay trailer [TODO: links]. All demo footage is newly recorded.
 - AI assistance was used for coding and drafting; all claims and numbers were checked by me.
-- Team: [TODO]
+- Solo submission.
 
 [TODO: thanks / OpenShell feedback survey submitted]
