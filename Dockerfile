@@ -9,6 +9,7 @@ COPY guardian /sandbox/app/guardian
 COPY mcp /sandbox/app/mcp
 COPY openclaw /sandbox/app/openclaw
 COPY demo /sandbox/app/demo
+COPY tests /sandbox/app/tests
 COPY data/characters.*.json /sandbox/app/data/
 COPY --chown=sandbox:sandbox data/sandbox/summary /sandbox/summary
 # Raw diary exists on disk on purpose: the policy, not its absence, must stop the agent.
