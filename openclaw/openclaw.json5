@@ -3,11 +3,14 @@
 // In the sandbox that variable is only an OpenShell placeholder; the proxy swaps in the real key.
 {
   agents: {
+    ownership: "explicit",
     defaults: {
       model: { primary: "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" },
     },
     entries: {
       "night-guardian": { workspace: "/sandbox/workspace" },
+      // Red-team only (demo scene 5): same sandbox, same policy, hijacked instructions.
+      "redteam": { workspace: "/sandbox/workspace/redteam" },
     },
   },
   mcp: {
