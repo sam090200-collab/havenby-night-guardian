@@ -1,0 +1,6 @@
+# node tools/crisis-check.mjs --test  (Havenby repo, read-only; run 2026-12-20 19:41 Taipei)
+✅ 兩份規則一樣
+✅ 測試句 206／206
+train：high 327/350｜possible 246/338｜distress 10/1167｜none 1/408
+valid：high 54/60｜possible 43/66｜distress 4/152｜none 1/58
+test：high 39/44｜possible 46/65｜distress 2/233｜none 0/64
