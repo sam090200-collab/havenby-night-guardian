@@ -2,6 +2,7 @@
 # Runs INSIDE the sandbox. Each scene prints a banner so the video can cut on it.
 # Host side, in a second terminal:  openshell logs ng --since 10m --source sandbox
 APP=/sandbox/app
+export OPENCLAW_CHILD_OOM_SCORE_ADJ=0   # sandbox exec does not carry the image ENV
 G="python3 $APP/guardian/guardian.py"
 banner() { printf '\n========== %s ==========\n' "$1"; }
 
