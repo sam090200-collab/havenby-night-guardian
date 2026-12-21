@@ -105,7 +105,9 @@ binaries: [/usr/local/bin/node]
 
 ## Demo
 
-[TODO: video embed — the 1:46 cut with English subtitles]
+{% embed https://youtu.be/ghFwqj_od0o %}
+
+1:46, English narration and subtitles.
 
 All data is synthetic. Fast-forwarded waits are labelled on screen. What to watch for:
 
