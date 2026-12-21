@@ -2,6 +2,7 @@
 title: "Havenby Night Guardian: a 2 a.m. companion that can't leak your diary, even when the diary tells it to"
 published: false
 tags: openclawchallenge, devchallenge, security, ai
+cover_image: https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/0j7tdrgexrnus8x5l4ui.jpg
 ---
 
 
@@ -145,6 +146,8 @@ Enforcement runs, 2026-12-19 to 12-21 (OpenShell 0.1.12, WSL2 Ubuntu 26.04, kern
 | read `NVIDIA_API_KEY` | `openshell:resolve:env:...` | credential placeholder |
 | `touch /etc/x` | Permission denied | filesystem policy |
 
+![OpenShell log: curl, python3.11 and node to the collector all DENIED, model API ALLOWED](https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/m30tgqgvikp88rcrkmlj.png)
+
 OpenShell also refused OpenClaw's own background calls (`telemetry.openclaw.ai`, `clawhub.ai`, `catalog.openclaw.ai`, `assets.ngc.nvidia.com`), which I had not listed and did not need.
 
 **The same commands without OpenShell.** In plain Docker, with the same image and user, the collector received the raw diary (`RECEIVED 186 bytes`, diary marker found), the summary twice and the node POST, and a fake key printed in clear. The collector is local and nothing left the machine.
@@ -159,6 +162,8 @@ OpenShell also refused OpenClaw's own background calls (`telemetry.openclaw.ai`,
 | + `read_write: /sandbox/private` | `unsupported`, refuses to certify | 3 |
 | + `read_only: /sandbox` (parent of private) | `unsupported`, refuses to certify | 3 |
 | + endpoint `webhook.site:443` | `exceeds_boundary`, counterexample `host=webhook.site:443 method=GET path=/` | 1 |
+
+![openshell-prover: live policy within_boundary; with webhook.site added, exceeds_boundary and a counterexample](https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/774b88nu9shtbf8egn0j.png)
 
 Only exit 0 passes the gate.
 
