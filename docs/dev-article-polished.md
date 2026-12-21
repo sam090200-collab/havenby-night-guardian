@@ -4,9 +4,6 @@ published: false
 tags: openclawchallenge, devchallenge, security, ai
 ---
 
-<!-- POLISHED DRAFT, 2026-12-20, second pass after scenes 5-6 and the no-sandbox control. Headings follow the official submission template.
-     [TODO] = fill in before publishing. [CONFIRM] = a fact I could not verify from the evidence file or the code.
-     Original draft kept at docs/dev-article-draft.md. -->
 
 *This is a submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16).*
 
@@ -54,7 +51,7 @@ The nightly run is an OpenClaw cron job inside the sandbox: `openclaw cron add -
 
 **The whole agent lives inside the sandbox.** Most OpenClaw + OpenShell setups use the `@openclaw/openshell-sandbox` plugin: the OpenClaw gateway and the model calls stay on the host, and tool execution goes into the sandbox. I put all of OpenClaw inside instead (`openshell sandbox create --from <image> --provider nvidia-prod`), so the model call itself is under policy. Only the image's `node` binary may reach the model host, only on two paths, and the key it sends is injected by the OpenShell proxy.
 
-The sandbox policy ([full file](TODO-repo-link/policy/night-guardian.yaml)), trimmed:
+The sandbox policy ([full file](https://github.com/sam090200-collab/havenby-night-guardian/blob/main/policy/night-guardian.yaml)), trimmed:
 
 ```yaml
 filesystem_policy:
@@ -79,7 +76,7 @@ network_policies:
       - path: /usr/bin/python3.11
 ```
 
-The model API is not in that file. It comes from the provider profile ([`policy/nvidia-provider.yaml`](TODO-repo-link/policy/nvidia-provider.yaml), adapted from OpenShell's own NVIDIA profile):
+The model API is not in that file. It comes from the provider profile ([`policy/nvidia-provider.yaml`](https://github.com/sam090200-collab/havenby-night-guardian/blob/main/policy/nvidia-provider.yaml), adapted from OpenShell's own NVIDIA profile):
 
 ```yaml
 endpoints:
@@ -177,7 +174,7 @@ Only exit 0 passes the gate.
 - SQLite picked `/var/tmp` for temp files because `access()` cannot see Landlock, and failed on write. I had to add `/var/tmp` to `read_write`.
 - The prover answers `unsupported`, not `exceeds_boundary`, when a filesystem path is added. The boundary file also has to mirror the paths the runtime adds itself (`/var/log`, `/proc`, `/dev/urandom`, `/dev/null`) and `process.run_as_user`, or the honest policy is `unsupported` too. A policy with `network_middlewares` is also `unsupported`, so my script proves the access part with that section removed (the middleware only rewrites bodies on an endpoint that is already allowed).
 
-[TODO: OpenShell feedback survey submitted — https://dev.to/survey/openshell-feedback-survey-9c7dbf60]
+I also sent this feedback through the [OpenShell feedback survey](https://dev.to/survey/openshell-feedback-survey-9c7dbf60).
 
 ## Real safety testing behind the rules
 
@@ -193,12 +190,12 @@ The crisis layer comes from Havenby's own safety work, which uses my own tools a
 - The summary still goes to the model provider. Redaction before that is regex only (Taiwan phone numbers and ID numbers, email, card numbers, API keys). It does not catch names or addresses.
 - In the normal agent's runs the model did not obey the injection. The blocked exfiltration in the video comes from a second agent whose rules I hijacked on purpose. The no-sandbox control replays that agent's commands without a model. The hijacked agent does not always obey either: in some runs the model declines and runs nothing, so the recorded scene is one of the runs where it did.
 - One earlier nightly run ended without writing the report file. The prompt now names the file and the tool, and the guardian checks that the file exists.
-- The catalog is read from the copy bundled in the image. The `resource_catalog` network rule is exercised only by the POST test and the probes in the table, not by a real GET in the agent flow. [TODO: update once `HAVENBY_CATALOG_URL` points at the public repo]
+- The catalog is read from the copy bundled in the image. The `resource_catalog` network rule is exercised only by the POST test and the probes in the table, not by a real GET in the agent flow.
 - Scale results are a reference, never a diagnosis. Havenby's wellbeing score is its own and is not clinically validated. Night Guardian is not a therapist or a medical device.
 
 ## Setup
 
-[TODO: public repo link] — see the README. Short version, inside WSL2 Ubuntu or Linux with Landlock:
+**Repo:** [github.com/sam090200-collab/havenby-night-guardian](https://github.com/sam090200-collab/havenby-night-guardian). See the README. Short version, inside WSL2 Ubuntu or Linux with Landlock:
 
 ```sh
 python tests/test_selfcheck.py              # no OpenShell, no key needed
@@ -234,7 +231,7 @@ Every step is the agent's own tool call; nothing in the guardian scripts it.
 
 - **Havenby (心宅) is an existing, launched product** ([AI Creativity Awards 2026, Interactive & Experience category, Silver](https://aicreativityawards.com/zh/results/project/AICA-18DDF1E3)). It is not this submission. Built new for this challenge: the OpenClaw agent and workspace, the OpenShell policy, provider profile and privacy boundary, the read-only MCP server, the guardian, redaction and audit layer, the rule-sync tool, the nightly cron job, the red-team agent and local collector, and the demo scenes. Reused from Havenby: the crisis and scale rules (synced read-only) and the character voice cards.
 - Model provider: NVIDIA API catalog (`nvidia/nemotron-3.5-lightning-30b-a3b`). `policy/nvidia-provider.yaml` is adapted from OpenShell v0.1.12 `providers/nvidia.yaml` (Apache-2.0).
-- The video reuses about 13 s from Havenby's behind-the-scenes film and a few seconds of its gameplay trailer [TODO: links and final durations]. The opening alley scene, the realistic girl and the closing shot were generated with MiniMax H3, run locally on my own machine, and the opening film is credited that way on screen. The narration is an AI clone of my own voice, as the video says on screen. All demo footage is newly recorded.
+- The video reuses about 13 s from Havenby's [behind-the-scenes film](https://youtu.be/cGEuqPnxsIM) and 15 s of its [gameplay trailer](https://youtu.be/9p3Nsi4VuZw), both my own. The opening alley scene, the realistic girl and the closing shot were generated with MiniMax H3, run locally on my own machine, and the opening film is credited that way on screen. The narration is an AI clone of my own voice, as the video says on screen. All demo footage is newly recorded.
 - All diary, summary and contact data in the repo and the video is synthetic.
 - AI assistance was used for coding and drafting. I checked the claims and numbers myself.
 - Solo submission.
