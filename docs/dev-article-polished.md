@@ -219,7 +219,7 @@ The public repo ships three demo characters. Havenby's full character file is no
 
 ## Agent Session
 
-[TODO: upload `docs/runs/openclaw-trajectory-scene1/scene1-dev-agent-session.jsonl` at https://dev.to/agent_sessions/new and embed it here]
+{% agent_session havenby-night-guardian-openclaw-scene-1-inside-nvidia-openshell-rzekmi %}
 
 The scene 1 session, exported with `openclaw sessions export-trajectory` from inside the sandbox. Readable copy: `docs/agent-session-scene1.md`. In order, the agent:
 
