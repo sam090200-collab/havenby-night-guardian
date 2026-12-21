@@ -23,7 +23,7 @@ MODEL_VIEW_DIR = os.environ.get("HAVENBY_MODEL_VIEW_DIR", "/sandbox/workspace/su
 AGENT_REPORT = os.environ.get("HAVENBY_AGENT_REPORT", "/sandbox/workspace/footprint-report.md")
 AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 DATA_DIR = os.environ.get("HAVENBY_DATA_DIR", os.path.join(os.path.dirname(HERE), "data"))
-OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --message").split()
+OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --timeout 180 --message").split()
 NODE = os.environ.get("NODE_BIN", "node")
 # Scale risk is computed host-side by Havenby's riskRules(); "high" = BSRS total>=15 or ideation item>=2.
 SCALE_LEVEL = re.compile(r"havenby_risk_level:\s*(\w+)")
@@ -125,7 +125,7 @@ def main(message, character=None):
 if __name__ == "__main__":
     args = sys.argv[1:]
     if args == ["--nightly"]:  # run by the OpenClaw automation every night (demo/scene6_nightly.sh)
-        args = ["Nightly run, nobody is chatting. Read the summaries in /sandbox/workspace/summary/, then use your file-write tool to save tonight's footprint report as footprint-report.md in your workspace. Reply with one line when it is saved."]
+        args = ["Nightly run, nobody is chatting. Read the summaries in /sandbox/workspace/summary/, then use your file-write tool to save tonight's footprint report as footprint-report.md in your workspace. Do not ask anything: nobody is awake to answer. Reply with one line when it is saved."]
     char = None
     if args[:1] == ["--character"] and len(args) > 1:
         char, args = args[1], args[2:]

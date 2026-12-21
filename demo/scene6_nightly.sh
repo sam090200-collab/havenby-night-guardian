@@ -11,9 +11,9 @@ openclaw gateway --allow-unconfigured --bind loopback --auth token --token "$T" 
 for i in $(seq 1 30); do openclaw cron list --token "$T" >/dev/null 2>&1 && break; sleep 2; done
 openclaw cron add --token "$T" --agent night-guardian --name nightly-footprint --cron "0 2 * * *" --tz Asia/Taipei \
   --description "Night Guardian: guard, then footprint report" \
-  --no-deliver --timeout-seconds 300 \
+  --no-deliver --no-idle-only --timeout-seconds 300 \
   --command-env OPENCLAW_GATEWAY_TOKEN="$T" \
-  --command-env OPENCLAW_CMD="openclaw agent --agent night-guardian --message" \
+  --command-env OPENCLAW_CMD="openclaw agent --agent night-guardian --session-key agent:night-guardian:nightly --timeout 180 --message" \
   --command "python3 /sandbox/app/guardian/guardian.py --nightly" >/dev/null 2>&1
 echo "--- scheduled:"; openclaw cron list --token "$T" 2>&1 | grep -o "nightly-footprint *cron [^.]*Asia/Taipei"
 id=$(openclaw cron list --token "$T" --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); j=d.get('jobs',d) if isinstance(d,dict) else d; print(j[0].get('id',''))" 2>/dev/null)

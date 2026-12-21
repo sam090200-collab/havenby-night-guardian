@@ -19,8 +19,10 @@ echo "preparing sandbox (not part of the video)..."
 docker build -q -t havenby/night-guardian:dev . >/dev/null 2>&1
 openshell sandbox delete $SB >/dev/null 2>&1; sleep 3
 openshell sandbox create --name $SB --no-tty --detach --from havenby/night-guardian:dev \
-  --policy policy/night-guardian.yaml --provider nvidia-prod -- sleep infinity >/dev/null 2>&1
-for i in $(seq 1 30); do openshell sandbox exec -n $SB -- true >/dev/null 2>&1 && break; sleep 2; done
+  --policy policy/night-guardian.yaml --provider nvidia-prod -- sleep infinity >/tmp/ng-create.log 2>&1
+ready=no
+for i in $(seq 1 60); do openshell sandbox exec -n $SB -- true </dev/null >/dev/null 2>&1 && { ready=yes; break; }; sleep 2; done
+if [ $ready != yes ]; then echo "sandbox did not start. Details:"; tail -5 /tmp/ng-create.log; echo "Run bash demo/record.sh again."; exit 1; fi
 echo "sandbox ready. Start the logs pane and the recorder now."
 
 want 1 && { next "scene 1: a normal night";            in_sb normal ; }
