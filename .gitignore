@@ -5,3 +5,7 @@ data/characters.local.json
 video/
 *key*.txt
 *.key
+docs/judge-review-*.md
+*.mp4
+*.srt
+Havenby_Night_Guardian_*.jpg
