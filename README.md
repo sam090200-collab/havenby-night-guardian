@@ -4,6 +4,10 @@ An emotional-companion agent that can comfort you at 2 a.m., but physically cann
 
 Built for the OpenClaw Challenge Round 2 (All I Want for Clawmas + North Pole Security / NVIDIA OpenShell).
 
+- Write-up: [DEV article](https://dev.to/sam090200collab/havenby-night-guardian-a-2-am-companion-that-cant-leak-your-diary-even-when-the-diary-tells-it-3aeb)
+- Demo video (1:46): [YouTube](https://youtu.be/ghFwqj_od0o)
+- OpenClaw session (scene 1): [DEV agent session](https://dev.to/agent_sessions/havenby-night-guardian-openclaw-scene-1-inside-nvidia-openshell-rzekmi)
+
 ## Layout
 | Path | What |
 |---|---|
