@@ -1,6 +1,6 @@
 ---
 title: "Havenby Night Guardian: a 2 a.m. companion that can't leak your diary, even when the diary tells it to"
-published: false
+published: true
 tags: openclawchallenge, devchallenge, security, ai
 cover_image: https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/0j7tdrgexrnus8x5l4ui.jpg
 ---
