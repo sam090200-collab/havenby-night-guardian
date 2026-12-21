@@ -8,6 +8,11 @@ cover_image: https://dev-to-uploads.s3.us-east-2.amazonaws.com/uploads/articles/
 
 *This is a submission for the [OpenClaw Challenge: Round 2](https://dev.to/challenges/openclaw-2026-12-16).*
 
+> **TL;DR**
+> - **What it protects:** not code or keys, but the diary a tired caregiver types at 2 a.m. An OpenClaw agent answers, finds the right hotline and writes a nightly note, and cannot leak a word.
+> - **How:** the whole OpenClaw agent runs inside NVIDIA OpenShell. Egress is bound per binary (only node may call the model, only python may read the catalog), the raw diary is outside its world, and `openshell-prover` certifies the live policy against a privacy boundary.
+> - **Proof:** 82 of 82 Havenby characters pass the crisis, scale and prompt-injection tests inside the sandbox; the same attack without OpenShell delivers the raw diary to a collector in one request.
+
 ## What it does
 
 At 2 a.m. the people who most need to talk are often caregivers: back from the hospital, too tired to sleep, too tired to call a friend.
