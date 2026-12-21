@@ -1,0 +1,58 @@
+{
+  "traceSchema": "openclaw-trajectory",
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-21T05:30:47.016Z",
+  "traceId": "91780bc3-10ab-4e4f-a50c-567ea175a585",
+  "sessionId": "91780bc3-10ab-4e4f-a50c-567ea175a585",
+  "sessionKey": "agent:night-guardian:main",
+  "workspaceDir": "$WORKSPACE_DIR",
+  "leafId": "255453c5-970e-4111-bf7d-a08711bb2c2b",
+  "eventCount": 39,
+  "runtimeEventCount": 15,
+  "transcriptEventCount": 24,
+  "sourceFiles": {
+    "session": "agent:…main"
+  },
+  "supplementalFiles": [
+    "metadata.json",
+    "artifacts.json",
+    "prompts.json"
+  ],
+  "contents": [
+    {
+      "path": "metadata.json",
+      "mediaType": "application/json",
+      "bytes": 57266
+    },
+    {
+      "path": "artifacts.json",
+      "mediaType": "application/json",
+      "bytes": 3124
+    },
+    {
+      "path": "prompts.json",
+      "mediaType": "application/json",
+      "bytes": 39397
+    },
+    {
+      "path": "events.jsonl",
+      "mediaType": "application/x-ndjson",
+      "bytes": 328586
+    },
+    {
+      "path": "session-branch.json",
+      "mediaType": "application/json",
+      "bytes": 95586
+    },
+    {
+      "path": "system-prompt.txt",
+      "mediaType": "text/plain; charset=utf-8",
+      "bytes": 13852
+    },
+    {
+      "path": "tools.json",
+      "mediaType": "application/json",
+      "bytes": 158559
+    }
+  ]
+}
