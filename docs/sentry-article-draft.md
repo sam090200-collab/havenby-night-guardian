@@ -92,8 +92,8 @@ I had first measured these stacked on top of each other over 38 nights, which ca
 | 30 nights each | No fixes | Fresh session only | Fewer tools only | Summary in prompt only | All three |
 |---|---|---|---|---|---|
 | **Trace says complete** | 16 | 28 | 19 | 26 | **30** |
-| Tokens per complete night (median) | 68,015 | 63,986 | 58,027 | @P_TOK@ | 20,270 |
-| Seconds per complete night (median) | 20 | 44 | 36 | @P_SEC@ | 47 |
+| Tokens per complete night (median) | 68,015 | 63,986 | 58,027 | 60,028 | 20,270 |
+| Seconds per complete night (median) | 20 | 44 | 36 | 29 | 47 |
 
 The fresh session did most of the work. Fewer tools barely changed how often the job got done. No single fix saved much on tokens, but together they cut a complete night by 70 percent. And it got slower, not faster.
 
