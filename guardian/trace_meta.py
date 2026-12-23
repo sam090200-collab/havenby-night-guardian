@@ -49,7 +49,7 @@ def runs(audit_lines):
         if a["event"] == "step":
             steps.setdefault(a["run"], []).append({k: a[k] for k in ("name", "t0", "t1")})
         elif a["event"] == "agent_exit" and "run" in a:  # only runs that reached the model have one
-            out.append({**{k: a[k] for k in ("run", "t0", "t1", "code", "report")}, "steps": steps.get(a["run"], [])})
+            out.append({**{k: a[k] for k in ("run", "t0", "t1", "code", "report")}, "summary_in_prompt": a.get("summary_in_prompt", False), "steps": steps.get(a["run"], [])})
     return out
 
 
