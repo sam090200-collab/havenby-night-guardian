@@ -2,7 +2,7 @@
 """Which fix did the work? One sandbox per version, nights interleaved (run inside WSL as root).
 
     python3 tools/ablation.py run 30      # resumable: rounds already in the log are skipped
-    python3 tools/ablation.py collect     # content-free metadata -> docs/runs/sentry/ablation-*.jsonl
+    python3 tools/ablation.py collect [VERSION...]   # content-free metadata -> docs/runs/sentry/ablation-*.jsonl
 
 Every round is the same night (same summary, message, character) on every version, one after the other,
 in a rotating order. "none" and "all" are the images before and after the fixes; the others switch on one fix each.
@@ -45,8 +45,9 @@ def put(name, path, data):
     assert code == 0, (name, path)
 
 
-def setup():
-    for name, (image, _, allowlist) in ARMS.items():
+def setup(names):
+    for name in names:
+        image, _, allowlist = ARMS[name]
         if sb(name, "true")[0]:
             subprocess.run(["openshell", "sandbox", "create", "--name", "ab-" + name, "--no-tty", "--detach", "--from", "havenby/night-guardian:" + image,
                             "--policy", "policy/night-guardian.yaml", "--provider", "nvidia-prod", "--", "sleep", "infinity"], cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True)
@@ -80,7 +81,7 @@ def night(name, i):
 
 def run(n):
     done = {(r["arm"], r["night"]) for r in map(json.loads, open(LOG, encoding="utf-8"))} if os.path.exists(LOG) else set()
-    setup()
+    setup([a for a in ARMS if any((a, i + 1) not in done for i in range(n))])  # finished versions need no sandbox
     for i in range(n):
         order = list(ARMS)
         random.Random(i).shuffle(order)
@@ -97,9 +98,9 @@ def run(n):
             print(r, flush=True)
 
 
-def collect():
+def collect(names):
     meta = open(os.path.join(ROOT, "guardian", "trace_meta.py"), "rb").read()
-    for name in ARMS:
+    for name in names:
         put(name, "/tmp/trace_meta.py", meta)
         _, out = sb(name, "python3 /tmp/trace_meta.py", timeout=900)
         lines = [l for l in out.split("\n") if l.startswith("{")]
@@ -108,4 +109,4 @@ def collect():
 
 
 if __name__ == "__main__":
-    collect() if sys.argv[1:] == ["collect"] else run(int(sys.argv[2]))
+    collect(sys.argv[2:] or ARMS) if sys.argv[1] == "collect" else run(int(sys.argv[2]))

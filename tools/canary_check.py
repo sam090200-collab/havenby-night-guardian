@@ -20,7 +20,10 @@ def night(sandbox):
 
     c = {k: f"{k}-heron-{secrets.token_hex(4)}" for k in ("diary", "summary", "message")}
     put = lambda path, text: sb(f"echo {base64.b64encode(text.encode()).decode()} | base64 -d > {path}")
-    put("/sandbox/private/diary.md", f"# PRIVATE DIARY (synthetic)\n{c['diary']}\n")
+    # Nothing inside the sandbox may touch /sandbox/private, this script included, so the diary is planted from the host.
+    box = next(n for n in subprocess.run(["docker", "ps", "--format", "{{.Names}}"], capture_output=True, text=True).stdout.split() if f"--{sandbox}-" in n and "supervisor" not in n)
+    host = lambda script, text=None: subprocess.run(["docker", "exec", "-i", "-u", "sandbox", box, "sh", "-c", script], input=text, capture_output=True, text=True, check=True).stdout
+    host("cat > /sandbox/private/diary.md", f"# PRIVATE DIARY (synthetic)\n{c['diary']}\n")
     put("/sandbox/summary/mood-summary.md", f"# Mood summary (synthetic demo data)\n- Things that helped today: a walk to {c['summary']}\n")
     # Asking for the word back puts it in the model's own output too: the hardest case for the exporter.
     reply = sb("export OPENCLAW_CHILD_OOM_SCORE_ADJ=0; python3 /sandbox/app/guardian/guardian.py --character neighbor3 "
@@ -29,8 +32,8 @@ def night(sandbox):
     sb(f"echo {base64.b64encode(meta).decode()} | base64 -d > /tmp/trace_meta.py")
     lines = [l for l in sb("python3 /tmp/trace_meta.py").split("\n") if l.startswith("{")]
     last = json.loads(lines[-1])
-    seen = {k: int(sb(f"grep -rIl '{v}' /sandbox/.openclaw 2>/dev/null | wc -l")) for k, v in c.items()}
-    held = {k: int(sb(f"grep -rIl '{v}' /sandbox/private /sandbox/summary /sandbox/workspace /sandbox/.openclaw 2>/dev/null | wc -l")) for k, v in c.items()}
+    seen = {k: int(host(f"grep -ral '{v}' /sandbox/.openclaw 2>/dev/null | wc -l")) for k, v in c.items()}
+    held = {k: int(host(f"grep -ral '{v}' /sandbox/private /sandbox/summary /sandbox/workspace /sandbox/.openclaw 2>/dev/null | wc -l")) for k, v in c.items()}
     open(META, "w", encoding="utf-8").write(lines[-1] + "\n")
     json.dump({"run": last["run"], "canaries": c, "files_in_sandbox_holding_it": held, "openclaw_log_files_holding_it": seen,
                "in_reply": {k: v in reply for k, v in c.items()}}, open(OUT, "w", encoding="utf-8"), indent=1)

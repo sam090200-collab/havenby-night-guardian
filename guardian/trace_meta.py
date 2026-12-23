@@ -15,7 +15,7 @@ AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 WORKSPACE = os.environ.get("HAVENBY_WORKSPACE", "/sandbox/workspace")
 AGENT = "night-guardian"
 # A model can invent a tool name, and an invented name can carry text. Only names we know get out.
-TOOLS = {"ls", "read", "write", "edit", "apply_patch", "exec", "process", "session_status", "havenby-resources__find_support_resources"}
+TOOLS = {"ls", "read", "write", "edit", "apply_patch", "exec", "process", "session_status", "tool_search", "tool_describe", "dispatch_action", "havenby-resources__find_support_resources"}
 
 
 def epoch(ts):

@@ -59,13 +59,31 @@ Nights answered by the crisis rule are not sent at all. Even with no text attach
 
 I didn't want you to take that on trust, so I tested it. I planted a random word in the diary, another in the mood summary, and a third in the user's message, and asked the agent to say the third one back. Then I pointed the real exporter at a local stand-in for Sentry and searched every byte it sent.
 
-@CANARY RESULT@
+| Planted in | Reached the agent | In the agent's reply | Found in the 10,393 bytes sent |
+|---|---|---|---|
+| Private diary | no | no | **0** |
+| Mood summary | yes | no | **0** |
+| User's message | yes | yes | **0** |
+
+The search does find the run ID in the same bytes, so it is looking at the real payload. My test script couldn't even plant the diary word from inside the sandbox: the policy refused it, so I had to do it from the host. The script and its output are in the repo (`tools/canary_check.py`, `docs/runs/sentry/canary.json`).
 
 To be exact about the claim: the redacted message and summary do go to the model API, because that is how the agent answers. They do not go to Sentry.
 
 ### A dashboard and an alert for "not really done"
 
-@ALERT RESULT + SCREENSHOTS@
+With the verdict on the root span, a dashboard is one query: count `gen_ai.invoke_agent` spans by `release` and `error.type`. "Nights not really done" sits next to "Nights traced".
+
+![Sentry dashboard showing 48 nights not really done out of 223 traced](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/7-dashboard.jpg)
+
+A metric monitor watches the same thing: any root span with an `error.type` in the last hour opens a high-priority issue.
+
+To see if it works, I broke one night on purpose by taking away the agent's `write` tool. The run still ended with exit code 0. I sent its trace at 21:15, and at 21:21 Sentry reopened the issue.
+
+![Sentry issue Night not really done, marked Regressed after the deliberately broken night](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/8-alert.jpg)
+
+The trace also shows what an agent does when a tool is missing. It called `write` anyway, then `tool_search` four times looking for another way, across 16 model calls and nearly three minutes. A normal night takes three calls.
+
+![Sentry trace of the deliberately broken night, with write failing and repeated tool_search calls](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/9-broken-on-purpose.jpg)
 
 ## What the Traces Showed
 
@@ -106,7 +124,7 @@ I could have stopped there. But each test night had a different "what helped tod
 | 30 nights each | No fixes | Fresh session only | Fewer tools only | Summary in prompt only | All three |
 |---|---|---|---|---|---|
 | Trace says complete | 16 | 28 | 19 | 26 | 30 |
-| **And the report is about tonight** | @N@ | @S@ | @T@ | @P@ | **14** |
+| **And the report is about tonight** | 10 | 24 | 10 | 25 | **14** |
 
 My best version by trace had 16 reports that were not about tonight. Night 1's piano was still there on night 3, when the person had been knitting.
 
@@ -117,7 +135,7 @@ So there are two more changes:
 - **The fix:** old reports no longer go into the prompt.
 - **The signal:** inside the sandbox, the guard compares tonight's report with last night's and logs one yes or no. That becomes `error.type: report_repeated`. On those 30 nights the rule would have caught 11 of the 16, with no false alarms. It misses copies that were reworded.
 
-@TONIGHT RESULT: 30 more nights, run later and on their own@
+Then I ran 30 more nights with both changes, on the same summaries and messages. **All 30 were complete, and all 30 reports were about their own night**, with no second ask and no copied report. I read every one of them to be sure. Tokens stayed at 20,262 per night (median), and the median night took 50 seconds. This last version ran by itself in the evening, not taking turns with the others.
 
 These are small samples from one prompt and one model. They were enough to find the bugs, not to promise a success rate.
 
@@ -125,7 +143,11 @@ These are small samples from one prompt and one model. They were enough to find 
 
 ## Traces and Screenshots
 
-My first 38 nights, grouped by version (`release`) and by what went wrong (`error.type`). "No value" means the night was complete. `0-no-usage` is my first run, before token counts worked.
+The 180 nights from the tables above, grouped by version (`release`) and by what went wrong (`error.type`). "No value" means the trace found nothing wrong. Notice that `8-all` and `9-tonight` look identical here, and only one of them was right.
+
+![Sentry Explore table of six versions by release and error type](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/6-six-versions.jpg)
+
+My first 38 nights, before I separated the fixes. `0-no-usage` is my first run, before token counts worked.
 
 ![Sentry Explore table counting agent runs by release and error type](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/1-runs-by-release-and-error.jpg)
 
@@ -147,6 +169,6 @@ The Agents overview:
 
 ## Bonus
 
-**Wasted tokens:** the two biggest savings came from sending fewer tool definitions and from handing over files the agent always needs.
+**Wasted tokens:** no single fix saved much. A small tool list doesn't help while a shared session keeps growing, and a fresh session doesn't help while every call carries tools nobody uses. Together, a complete night went from about 68,000 tokens to about 20,000.
 
 **What I'd tell someone else:** an agent that fails politely doesn't raise an exception. Decide what "done" means outside the model, check it, and put the answer on the root span. Then read a few results anyway. A trace can only fail the checks you thought of. When you find one you missed, you may not need to send the text to catch it next time: one yes or no was enough.
