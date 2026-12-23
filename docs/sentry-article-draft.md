@@ -72,7 +72,7 @@ The first model call of a night was about 10,200 tokens. More than half of that 
 
 **Round 1:** a new session for every night, and an allowlist of four tools. The first prompt dropped to about 4,700 tokens. 9 of 11 nights were complete. The traces of the other two showed one with no `write` and one with no `read`.
 
-**Round 2:** I stopped relying on the model to fetch what it always needs. The guard now puts the redacted summary into the prompt as quoted JSON. If there is still no report on disk afterwards, it asks once more. 10 of 10 nights were complete, and the calls spent listing and reading files were gone.
+**Round 2:** I stopped relying on the model to fetch what it always needs. The guard now puts the redacted summary into the prompt as quoted JSON. If there is still no report on disk afterwards, it asks once more. 10 of 10 nights were complete, one of them only because of that second ask. The calls spent listing and reading files were gone.
 
 | | Baseline | Round 1 | Round 2 |
 |---|---|---|---|
