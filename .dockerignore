@@ -1,0 +1,7 @@
+# Videos and images made every build upload ~150 MB of context
+.git
+*.mp4
+*.jpg
+*.png
+video
+docs

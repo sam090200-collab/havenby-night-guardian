@@ -24,7 +24,9 @@ MODEL_VIEW_DIR = os.environ.get("HAVENBY_MODEL_VIEW_DIR", "/sandbox/workspace/su
 AGENT_REPORT = os.environ.get("HAVENBY_AGENT_REPORT", "/sandbox/workspace/footprint-report.md")
 AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 DATA_DIR = os.environ.get("HAVENBY_DATA_DIR", os.path.join(os.path.dirname(HERE), "data"))
-OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --timeout 180 --message").split()
+RUN_ID = uuid.uuid4().hex[:12]
+# One OpenClaw session per night ({run}). In a shared session the agent saw last night's work and skipped tonight's.
+OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --session-key agent:night-guardian:night-{run} --timeout 180 --message").replace("{run}", RUN_ID).split()
 NODE = os.environ.get("NODE_BIN", "node")
 # Scale risk is computed host-side by Havenby's riskRules(); "high" = BSRS total>=15 or ideation item>=2.
 SCALE_LEVEL = re.compile(r"havenby_risk_level:\s*(\w+)")
@@ -34,9 +36,6 @@ def audit(event, **kw):
     os.makedirs(os.path.dirname(AUDIT), exist_ok=True)
     with open(AUDIT, "a", encoding="utf-8") as f:
         f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "src": "guardian", "event": event, **kw}, ensure_ascii=False) + "\n")
-
-
-RUN_ID = uuid.uuid4().hex[:12]
 
 
 @contextmanager

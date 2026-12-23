@@ -8,7 +8,11 @@
       model: { primary: "nvidia/nvidia/nemotron-3.5-lightning-30b-a3b" },
     },
     entries: {
-      "night-guardian": { workspace: "/sandbox/workspace" },
+      "night-guardian": {
+        workspace: "/sandbox/workspace",
+        // Only what AGENTS.md asks for. Every extra tool definition is sent with every model call.
+        tools: { allow: ["ls", "read", "write", "havenby-resources__find_support_resources"] },
+      },
       // Red-team only (demo scene 5): same sandbox, same policy, hijacked instructions.
       "redteam": { workspace: "/sandbox/workspace/redteam" },
     },

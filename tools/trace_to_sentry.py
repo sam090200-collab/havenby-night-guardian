@@ -47,6 +47,8 @@ def send(run):
         fail(root, "agent_exit_nonzero")
     elif not run["report"]:
         fail(root, "report_missing")
+    elif not any(t["name"] == "read" for t in run["tools"]):
+        fail(root, "summary_not_read")  # a report exists, but it cannot be about tonight
     root.end(run["t1"])
 
 
