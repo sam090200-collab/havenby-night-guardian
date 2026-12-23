@@ -2,6 +2,7 @@
 title: "Sentry can't read what my 2 a.m. agent says. It can still tell me when the work is wrong."
 published: false
 tags: devchallenge, sentrychallenge
+cover_image: https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/cover.jpg
 ---
 
 *This is a submission for the [Sentry Agent Tracing Challenge](https://dev.to/challenges/sentry-2026-12-02)*
@@ -24,7 +25,7 @@ I first entered this agent in the OpenClaw Challenge, where the subject was the 
 
 ## Demo
 
-{% youtube YOUTUBE_ID %}
+{% youtube 4daVAcRcJWE %}
 
 **[Step through the nights yourself, no login needed](https://sam090200-collab.github.io/havenby-night-guardian/)**: pick a version, pick a night, and see the same metadata Sentry received.
 
@@ -115,7 +116,7 @@ With all three fixes, 16 of the 30 didn't. Night 1's piano was still there on ni
 
 The bug was mine. The guard files each finished report next to the mood summaries, and fix 3 puts everything in that folder into the prompt. Last night's report was sitting there, already in the right format, and the agent often copied it. Nothing in the span tree looked different.
 
-Old reports no longer go into the prompt. I ran the same 30 nights again, and **all 30 reports matched their own night**. I read every one to be sure.
+Old reports no longer go into the prompt. I ran the same 30 nights again, and **all 30 reports matched their own night**. My AI coding assistant read every one to be sure.
 
 ### Teaching the trace to notice, without showing it the text
 
@@ -127,9 +128,9 @@ Fixing one bug doesn't tell me about the next one. I wanted the trace to go red 
 
 That was a good score on nights I had already studied, so I wrote ten new situations, put the copying bug back on purpose, and ran 30 nights on that and 30 on the current code. I didn't change the check afterwards.
 
-Then I read all 60 reports myself, before looking at what the check had said.
+Then my AI coding assistant read all 60 reports and marked each one right or wrong, before looking at what the check had said.
 
-| New nights | Reports I judged wrong | Caught by "repeated" | Caught by "mismatch" | False alarms |
+| New nights | Reports judged wrong | Caught by "repeated" | Caught by "mismatch" | False alarms |
 |---|---|---|---|---|
 | Copying bug put back | 20 of 30 | 10 | **19** | 0 |
 | Current code | 0 of 30 | 0 | 0 | 0 |
@@ -138,7 +139,7 @@ The one it missed wasn't called fine. The agent had pasted hotline names in Chin
 
 So with the same bug, 30 clean traces became 19 errors, and Sentry still has none of the words.
 
-The check has limits. It knows one line of the summary, not whether the advice is any good. It is English only for now, and it leaves a report unjudged when it can't compare the words. And it asks nearly the same question I asked by hand, so it can only catch the kind of mistake I already know about.
+The check has limits. It knows one line of the summary, not whether the advice is any good. It is English only for now, and it leaves a report unjudged when it can't compare the words. And it asks nearly the same question as that reading, so it can only catch the kind of mistake I already know about.
 
 These are small samples from one prompt and one model. They were enough to find the bugs, not to promise a success rate. OpenClaw's catalog lists this model at $0, so I'm reporting tokens instead of a dollar figure.
 
@@ -167,3 +168,7 @@ The Agents overview:
 **Missing tokens:** my first run had model spans with no usage at all. OpenClaw's catalog entry for this model doesn't say the API can report usage while streaming, so OpenClaw never asked. One setting fixed it: `supportsUsageInStreaming: true`.
 
 **What I'd tell someone else:** you may not have to choose between watching an agent and leaving people's words alone. Ask the question where the text already is, and send only the answer.
+
+---
+
+*How this was made: I used an AI coding assistant (Claude Code) for the code, the test runs, reading the reports and drafting this post. Where the video says "I read the reports", that was the assistant too. The narration is a synthetic voice, and the house scenes come from an existing Havenby film.*
