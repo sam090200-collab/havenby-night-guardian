@@ -11,7 +11,7 @@ Layer 2: everything else goes to the OpenClaw agent in the chosen character's
 
 Usage: python3 guardian.py [--character ID] "message from the user tonight"
 """
-import json, os, re, shutil, subprocess, sys, time, uuid
+import difflib, json, os, re, shutil, subprocess, sys, time, uuid
 from contextlib import contextmanager
 from redact import redact
 
@@ -27,6 +27,7 @@ DATA_DIR = os.environ.get("HAVENBY_DATA_DIR", os.path.join(os.path.dirname(HERE)
 RUN_ID = uuid.uuid4().hex[:12]
 # One OpenClaw session per night ({run}). In a shared session the agent saw last night's work and skipped tonight's.
 OPENCLAW_CMD = os.environ.get("OPENCLAW_CMD", "openclaw agent --local --agent night-guardian --session-key agent:night-guardian:night-{run} --timeout 180 --message").replace("{run}", RUN_ID).split()
+REPORT_FILE = "footprint-report.md"
 REPORT_RETRY = "footprint-report.md does not exist in your workspace. Save tonight's footprint report there now with the write tool, then reply with one line."
 NODE = os.environ.get("NODE_BIN", "node")
 # Scale risk is computed host-side by Havenby's riskRules(); "high" = BSRS total>=15 or ideation item>=2.
@@ -79,12 +80,21 @@ def write_model_view():
     os.makedirs(MODEL_VIEW_DIR, exist_ok=True)
     if os.path.isdir(SUMMARY_DIR):
         for name in sorted(os.listdir(SUMMARY_DIR)):
-            if name.endswith((".md", ".txt")):
+            # Last night's report is filed here too. Shown to the model, it was copied out again as tonight's.
+            if name.endswith((".md", ".txt")) and name != REPORT_FILE:
                 text, n = redact(open(os.path.join(SUMMARY_DIR, name), encoding="utf-8").read())
                 open(os.path.join(MODEL_VIEW_DIR, name), "w", encoding="utf-8").write(text)
                 for k, v in n.items():
                     removed[k] = removed.get(k, 0) + v
     return removed
+
+
+def same_report(old, new):
+    """Is tonight's report last night's with at most a word or two changed? Only this yes/no is ever logged.
+    shortcut: misses a reworded copy, compare against tonight's summary if that becomes common."""
+    words = lambda p: re.findall(r"\w", open(p, encoding="utf-8").read().lower()) if os.path.exists(p) else []
+    a, b = words(old), words(new)
+    return bool(a) and difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.9
 
 
 def summary_block():
@@ -139,12 +149,13 @@ def main(message, character=None):
         # The model sometimes stops, or says it saved the report, without a file. Trust the disk, ask once more.
         audit("report_retry", character=character, run=RUN_ID)
         subprocess.run(OPENCLAW_CMD + [REPORT_RETRY], capture_output=True, text=True)
-    report = os.path.exists(AGENT_REPORT)
+    report, repeated = os.path.exists(AGENT_REPORT), False
     if report:
-        dest = os.path.join(SUMMARY_DIR, "footprint-report.md")
+        dest = os.path.join(SUMMARY_DIR, REPORT_FILE)
+        repeated = same_report(dest, AGENT_REPORT)
         shutil.copyfile(AGENT_REPORT, dest)
         audit("footprint_report", character=character, path=dest, bytes=os.path.getsize(dest))
-    audit("agent_exit", character=character, code=r.returncode, run=RUN_ID, t0=t0, t1=time.time(), report=report, summary_in_prompt=True)
+    audit("agent_exit", character=character, code=r.returncode, run=RUN_ID, t0=t0, t1=time.time(), report=report, repeated=repeated, summary_in_prompt=True)
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
     return r.returncode

@@ -14,6 +14,8 @@ from datetime import datetime
 AUDIT = os.environ.get("HAVENBY_AUDIT_LOG", "/sandbox/logs/audit.jsonl")
 WORKSPACE = os.environ.get("HAVENBY_WORKSPACE", "/sandbox/workspace")
 AGENT = "night-guardian"
+# A model can invent a tool name, and an invented name can carry text. Only names we know get out.
+TOOLS = {"ls", "read", "write", "edit", "apply_patch", "exec", "process", "session_status", "havenby-resources__find_support_resources"}
 
 
 def epoch(ts):
@@ -28,7 +30,7 @@ def spans(events):
         if e["source"] == "runtime" and kind == "tool.call":
             open_tools[d["toolCallId"]] = t
         elif e["source"] == "runtime" and kind == "tool.result":
-            tools.append({"name": d["name"], "t0": open_tools.pop(d["toolCallId"], t), "t1": t, "ok": bool(d.get("success"))})
+            tools.append({"name": d["name"] if d["name"] in TOOLS else "other_tool", "t0": open_tools.pop(d["toolCallId"], t), "t1": t, "ok": bool(d.get("success"))})
             ready = t
         elif kind == "prompt.submitted":
             ready = t
@@ -44,12 +46,15 @@ def spans(events):
 
 
 def runs(audit_lines):
-    out, steps = [], {}
+    out, steps, retried = [], {}, set()
     for a in audit_lines:
         if a["event"] == "step":
             steps.setdefault(a["run"], []).append({k: a[k] for k in ("name", "t0", "t1")})
+        elif a["event"] == "report_retry":
+            retried.add(a["run"])
         elif a["event"] == "agent_exit" and "run" in a:  # only runs that reached the model have one
-            out.append({**{k: a[k] for k in ("run", "t0", "t1", "code", "report")}, "summary_in_prompt": a.get("summary_in_prompt", False), "steps": steps.get(a["run"], [])})
+            out.append({**{k: a[k] for k in ("run", "t0", "t1", "code", "report")}, "summary_in_prompt": a.get("summary_in_prompt", False), "repeated": a.get("repeated", False),
+                        "retried": a["run"] in retried, "steps": steps.get(a["run"], [])})
     return out
 
 

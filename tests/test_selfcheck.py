@@ -64,6 +64,8 @@ chats, tools = tm.spans([
 assert [c["t1"] - c["t0"] for c in chats] == [2, 3] and tools[0]["t1"] - tools[0]["t0"] == 2 and tools[0]["ok"] is False
 assert chats[0]["usage"]["cacheRead"] == 7 and chats[1]["usage"] is None
 assert "PRIVATE" not in json.dumps([chats, tools])
+_, invented = tm.spans([ev(1, "runtime", "tool.result", toolCallId="b", name="PRIVATE words", success=False)])
+assert invented[0]["name"] == "other_tool"  # a made-up tool name can carry text
 audit_lines = [json.loads(l) for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")]
 assert sum(l["event"] == "crisis_rule" for l in audit_lines) == 1
 reported = tm.runs(audit_lines)
@@ -76,6 +78,10 @@ shutil.copytree(os.path.join(ROOT, "data", "sandbox", "summary"), g.SUMMARY_DIR)
 g.OPENCLAW_CMD = [sys.executable, "-c", f"open({g.AGENT_REPORT!r}, 'w').write('mood: ok')"]
 assert g.main("睡不著") == 0
 assert open(os.path.join(g.SUMMARY_DIR, "footprint-report.md")).read() == "mood: ok"
+# The filed report is not shown to the model the next night, and saving the same one again is noticed
+assert g.main("睡不著") == 0
+assert "mood: ok" not in g.summary_block() and "mood-summary" in g.summary_block()
+assert [l["repeated"] for l in map(json.loads, open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")) if l["event"] == "agent_exit"][-2:] == [False, True]
 assert any(json.loads(l)["event"] == "footprint_report" for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8"))
 
 # Redaction before the model

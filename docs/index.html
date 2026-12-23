@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Was tonight really done? Night Guardian traces</title>
+<meta name="description" content="Step through real agent traces, one night at a time. No diary text was sent, so there is none to see.">
+<style>
+:root{color-scheme:dark;--bg:#10131c;--panel:#191d29;--line:#2c3243;--ink:#eef0f6;--dim:#a3aabd;--model:#338ced;--tool:#e76624;--guard:#00a888;--good:#0aac23;--bad:#dc3c3d;--lamp:#ffd58a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:1080px;margin:0 auto;padding:48px 16px 64px}
+h1{font:400 clamp(34px,6vw,58px)/1.08 Georgia,serif;margin:0 0 14px;text-wrap:balance}
+h1 em{color:var(--lamp);font-style:normal}
+h2{font:400 26px/1.2 Georgia,serif;margin:0 0 6px}
+p{margin:0 0 12px;max-width:68ch}.dim{color:var(--dim)}a{color:#8fc1ff}
+section{margin-top:36px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+.arms{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:16px}
+.arms button{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.arms button[aria-pressed=true]{border-color:var(--lamp);box-shadow:inset 0 0 0 1px var(--lamp)}
+.arms b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.arms span{display:block;font-size:14px;color:var(--dim)}
+.nights{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0}
+.nights button{width:44px;height:44px;border-radius:50%;border:2px solid var(--good);background:#0aac2333;font-size:18px;line-height:1;padding:0}
+.nights button.bad{border-color:var(--bad);background:#dc3c3d33}
+.nights button.warn{border-color:var(--lamp);background:#ffd58a22}
+.nights button[aria-pressed=true]{outline:3px solid var(--lamp);outline-offset:2px}
+.trace{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.verdict{display:flex;flex-wrap:wrap;gap:6px 28px;margin:10px 0 18px}.verdict div{min-width:120px}
+.verdict small{display:block;color:var(--dim)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--dim);margin-bottom:8px}
+.key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-weight:400;color:var(--dim);text-align:left}
+td,th{padding:5px 8px 5px 0;border-top:1px solid var(--line);white-space:nowrap}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.bar{width:48%;position:relative;padding:0}
+td.bar i{position:absolute;top:50%;height:12px;margin-top:-6px;min-width:4px;border-radius:3px}
+tr:hover td{background:#ffffff0a}
+details{margin-top:18px}summary{cursor:pointer}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--dim);background:var(--bg);padding:12px;border-radius:8px;max-height:320px;overflow:auto}
+@media(max-width:620px){td.bar,th.bar{display:none}td,th{white-space:normal}}
+</style>
+</head>
+<body>
+<main>
+<h1>It said good night.<br><em>Did it do its job?</em></h1>
+<p>Night Guardian is a late-night companion agent. Each night it should answer kindly, look at tonight's mood summary, and leave a short report for the morning. <span id="codes"></span> The traces show which ones were done, and one failure they missed at first.</p>
+<p class="dim">These are recorded runs on synthetic data: the same metadata that was sent to Sentry, drawn here so you don't need a login. No diary, prompt or reply text was sent to Sentry, so there is none to show.</p>
+
+<section aria-labelledby="h-arms">
+<h2 id="h-arms">Pick a version</h2>
+<p class="dim">Each fix was switched on alone, then all together. The same nights were run on every version, taking turns.</p>
+<div class="arms" id="arms"></div>
+</section>
+
+<section aria-labelledby="h-nights">
+<h2 id="h-nights">Pick a night</h2>
+<p class="dim" id="note"></p>
+<div class="nights" id="nights"></div>
+<div class="trace" id="trace" aria-live="polite">Loading the runs…</div>
+</section>
+
+<section class="dim">
+<p>Code: <a href="https://github.com/sam090200-collab/havenby-night-guardian/tree/sentry-tracing">havenby-night-guardian, branch sentry-tracing</a>. Night Guardian is a separate agent and is not part of the live Havenby app.</p>
+</section>
+</main>
+<script>
+const ARMS = [
+  ["none", "No fixes", "One shared session, every tool, the agent has to go and read the summary."],
+  ["session", "Fresh session only", "A new session every night. Nothing else changed."],
+  ["tools", "Fewer tools only", "Four tools instead of the full set. Nothing else changed."],
+  ["prompt", "Summary in prompt only", "Tonight's summary is handed over up front, and a missing report is asked for once more."],
+  ["all", "All three fixes", "Fresh session, four tools, summary in the prompt, one second ask. Every trace looked complete. Then I read the reports: many were last night's, copied."],
+  ["tonight", "All, plus no old report", "Last night's report is no longer in the prompt, and a copied report is now an error in the trace. Run later than the others, on its own."],
+];
+const $ = id => document.getElementById(id), data = {};
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const saw = r => r.summary_in_prompt || r.tools.some(t => t.name === "read");
+const why = r => r.code ? "agent_exit_nonzero" : !r.report ? "report_missing" : !saw(r) ? "summary_not_read" : r.repeated ? "report_repeated" : "";
+// The test plants a different "what helped" every night and looks for it in the report. Sentry never sees that.
+const about = {}, level = r => why(r) ? 2 : about[r.run] ? 0 : 1;
+const MARK = ["✓", "!", "✕"], CLS = ["", "warn", "bad"], SAY = ["really done", "looked done, wrong night", "not done"];
+const usage = c => c.usage ? c.usage.input + c.usage.cacheRead + c.usage.cacheWrite + c.usage.output : null;
+const fmt = n => n.toLocaleString("en-US");
+const press = (box, i) => [...box.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
+
+function showNight(arm, i) {
+  const r = data[arm][i], w = why(r), len = r.t1 - r.t0;
+  press($("nights"), i);
+  const spans = [
+    ...r.steps.map(s => ({ ...s, kind: "guard", label: s.name })),
+    ...r.chats.map(c => ({ ...c, kind: "model", label: "model call", tok: usage(c) })),
+    ...r.tools.map(t => ({ ...t, kind: "tool", label: t.name.replace("havenby-resources__", "") + (t.ok ? "" : " (failed)") })),
+  ].sort((a, b) => a.t0 - b.t0);
+  const total = r.chats.reduce((n, c) => n + (usage(c) || 0), 0);
+  const fact = (k, v) => el("div", {}, el("small", { textContent: k }), v);
+  const body = el("tbody");
+  for (const s of spans) {
+    const bar = el("i", { title: `${s.label}: ${(s.t1 - s.t0).toFixed(2)} s` });
+    bar.style.cssText = `left:${Math.min(99, (s.t0 - r.t0) / len * 100)}%;width:${(s.t1 - s.t0) / len * 100}%;background:var(--${s.kind})`;
+    const dot = el("i"); dot.style.cssText = `display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;background:var(--${s.kind})`;
+    body.append(el("tr", {}, el("td", {}, dot, s.label), el("td", { className: "bar" }, bar),
+      el("td", { className: "n", textContent: (s.t1 - s.t0).toFixed(s.t1 - s.t0 < 1 ? 2 : 1) }), el("td", { className: "n", textContent: s.tok ? fmt(s.tok) : "" })));
+  }
+  const key = el("div", { className: "key" });
+  for (const [k, t] of [["guard", "guard step, before any model"], ["model", "model call"], ["tool", "tool the agent used"]]) {
+    const i = el("i"); i.style.background = `var(--${k})`; key.append(el("span", {}, i, t));
+  }
+  const head = el("tr", {}, el("th", { textContent: "Span" }), el("th", { className: "bar", textContent: `0 to ${len.toFixed(0)} seconds` }),
+    el("th", { className: "n", textContent: "Seconds" }), el("th", { className: "n", textContent: "Tokens" }));
+  $("trace").replaceChildren(
+    el("h2", { textContent: `Night ${i + 1}: ${MARK[level(r)]} ${SAY[level(r)]}` }),
+    el("div", { className: "verdict" }, fact("Exit code", String(r.code)), fact("Had tonight's summary", saw(r) ? "yes" : "no"), fact("Report on disk", r.report ? (r.retried ? "yes, after a second ask" : "yes") : "no"),
+      fact("Report is about tonight", !r.report ? "no report" : about[r.run] ? "yes" : "no"), fact("error.type in Sentry", w || "none"), fact("Tokens", fmt(total))),
+    key, el("table", {}, el("thead", {}, head), body),
+    el("details", {}, el("summary", { textContent: "Everything Sentry was given for this night" }), el("pre", { textContent: JSON.stringify(r, null, 1) })));
+}
+
+function showArm(k) {
+  const [arm, , text] = ARMS[k], R = data[arm];
+  press($("arms"), k);
+  $("note").textContent = text + " ✓ really done, ! looked done but the report is not about tonight, ✕ not done.";
+  $("nights").replaceChildren(...R.map((r, i) => {
+    const w = why(r), v = level(r), b = el("button", { className: CLS[v], textContent: MARK[v], title: `Night ${i + 1}: ${w || SAY[v]}`, onclick: () => showNight(arm, i) });
+    b.setAttribute("aria-label", `Night ${i + 1}, ${w || SAY[v]}`);
+    return b;
+  }));
+  showNight(arm, Math.max(0, R.findIndex(r => level(r))));
+}
+
+(async () => {
+  try {
+    const text = async f => { const res = await fetch("runs/sentry/" + f); if (!res.ok) throw new Error(res.status); return (await res.text()).trim().split("\n").map(l => JSON.parse(l)); };
+    for (const n of await text("ablation-nights.jsonl")) about[n.run] = n.about_tonight;
+    await Promise.all(ARMS.map(async ([a]) => { data[a] = await text(`ablation-${a}.jsonl`); }));
+  } catch (e) {
+    $("trace").textContent = "The run files could not be loaded. Please reload the page, or see docs/runs/sentry in the repository.";
+    return;
+  }
+  const all = Object.values(data).flat(), ok = all.filter(r => !r.code).length;
+  $("codes").textContent = `${ok} of these ${all.length} nights ended with exit code 0.`;
+  $("arms").append(...ARMS.map(([a, name], k) => el("button", { onclick: () => showArm(k) }, el("span", { textContent: name }),
+    el("b", { textContent: `${data[a].filter(r => !level(r)).length} of ${data[a].length}` }), el("span", { textContent: `really done. The trace said ${data[a].filter(r => !why(r)).length}.` }))));
+  showArm(0);
+})();
+</script>
+</body>
+</html>

@@ -24,7 +24,8 @@ def fail(s, why):
 def send(run):
     sentry_sdk.traces.new_trace()
     root = span("gen_ai.invoke_agent", AGENT, run["t0"], **{"havenby.run": run["run"], "havenby.report_written": run["report"],
-                "havenby.summary_in_prompt": run.get("summary_in_prompt", False)})
+                "havenby.summary_in_prompt": run.get("summary_in_prompt", False), "havenby.report_retried": run.get("retried", False),
+                "havenby.report_repeated": run.get("repeated", False)})
     for g in run["steps"]:
         span("gen_ai.execute_tool", g["name"], g["t0"], root, **{"gen_ai.tool.name": g["name"], "havenby.layer": "guard"}).end(g["t1"])
     for c in run["chats"]:
@@ -50,6 +51,8 @@ def send(run):
         fail(root, "report_missing")
     elif not run.get("summary_in_prompt") and not any(t["name"] == "read" for t in run["tools"]):
         fail(root, "summary_not_read")  # a report exists, but it cannot be about tonight
+    elif run.get("repeated"):
+        fail(root, "report_repeated")  # last night's report, saved again
     root.end(run["t1"])
 
 
