@@ -18,11 +18,13 @@ I started this agent on December 18 and first entered it in the OpenClaw Challen
 
 ## Demo
 
-<!-- TODO: video of a traced night next to its Sentry trace -->
+{% youtube YOUTUBE_ID %}
+
+Two nights in a row before the fix, two after, and their traces in Sentry. The terminal text is replayed from the recorded run, with the waits shortened. You can run the same thing with `demo/sentry_demo.sh`.
 
 ## Code
 
-<!-- TODO: link to the sentry-tracing branch once it is pushed -->
+**[github.com/sam090200-collab/havenby-night-guardian, branch `sentry-tracing`](https://github.com/sam090200-collab/havenby-night-guardian/tree/sentry-tracing)**
 
 - `guardian/trace_meta.py` runs inside the sandbox and strips a run down to metadata
 - `tools/trace_to_sentry.py` runs outside it and builds the Sentry spans
@@ -96,23 +98,23 @@ These are small samples from one prompt and one model. They were enough to find 
 
 All 38 nights, grouped by version (`release`) and by what went wrong (`error.type`). "No value" means the night was complete. `0-no-usage` is my first run, before token counts worked.
 
-<!-- IMAGE 1-runs-by-release-and-error.jpg -->
+![Sentry Explore table counting agent runs by release and error type](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/1-runs-by-release-and-error.jpg)
 
 A baseline night that looked fine from the outside. One model call, no agent tools, no report:
 
-<!-- IMAGE 2-baseline-night-one-call.jpg -->
+![Sentry trace waterfall of a baseline night with a single model call and no agent tools](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/2-baseline-night-one-call.jpg)
 
 The same night's root span. There is no input or output to read, only `status: error` and `error.type: report_missing`:
 
-<!-- IMAGE 5-report-missing-attributes.jpg -->
+![Root span attributes showing status error and error.type report_missing](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/5-report-missing-attributes.jpg)
 
 A round 2 night. The support lookup and the `write` are both there, and so is the startup gap before the first model call:
 
-<!-- IMAGE 3-round2-night.jpg -->
+![Sentry trace waterfall of a round 2 night with the support lookup and the write tool](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/3-round2-night.jpg)
 
 The Agents overview:
 
-<!-- IMAGE 4-agents-overview.jpg -->
+![Sentry Agents overview for the night-guardian agent](https://raw.githubusercontent.com/sam090200-collab/havenby-night-guardian/sentry-tracing/docs/sentry-screenshots/4-agents-overview.jpg)
 
 ## Bonus
 
