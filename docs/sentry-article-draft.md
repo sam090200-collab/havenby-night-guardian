@@ -94,7 +94,25 @@ These are small samples from one prompt and one model. They were enough to find 
 
 ## Traces and Screenshots
 
-<!-- TODO: 1) baseline night with one chat span and report_missing  2) round 2 night  3) agents overview by release -->
+All 38 nights, grouped by version (`release`) and by what went wrong (`error.type`). "No value" means the night was complete. `0-no-usage` is my first run, before token counts worked.
+
+<!-- IMAGE 1-runs-by-release-and-error.jpg -->
+
+A baseline night that looked fine from the outside. One model call, no agent tools, no report:
+
+<!-- IMAGE 2-baseline-night-one-call.jpg -->
+
+The same night's root span. There is no input or output to read, only `status: error` and `error.type: report_missing`:
+
+<!-- IMAGE 5-report-missing-attributes.jpg -->
+
+A round 2 night. The support lookup and the `write` are both there, and so is the startup gap before the first model call:
+
+<!-- IMAGE 3-round2-night.jpg -->
+
+The Agents overview:
+
+<!-- IMAGE 4-agents-overview.jpg -->
 
 ## Bonus
 
