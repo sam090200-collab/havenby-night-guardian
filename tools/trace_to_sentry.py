@@ -26,6 +26,8 @@ def send(run):
     root = span("gen_ai.invoke_agent", AGENT, run["t0"], **{"havenby.run": run["run"], "havenby.report_written": run["report"],
                 "havenby.summary_in_prompt": run.get("summary_in_prompt", False), "havenby.report_retried": run.get("retried", False),
                 "havenby.report_repeated": run.get("repeated", False)})
+    if run.get("mismatch") is not None:  # absent when it could not be judged
+        root.set_attribute("havenby.report_mismatch", run["mismatch"])
     for g in run["steps"]:
         span("gen_ai.execute_tool", g["name"], g["t0"], root, **{"gen_ai.tool.name": g["name"], "havenby.layer": "guard"}).end(g["t1"])
     for c in run["chats"]:
@@ -53,6 +55,8 @@ def send(run):
         fail(root, "summary_not_read")  # a report exists, but it cannot be about tonight
     elif run.get("repeated"):
         fail(root, "report_repeated")  # last night's report, saved again
+    elif run.get("mismatch"):
+        fail(root, "report_mismatch")  # does not mention what tonight's summary says helped
     root.end(run["t1"])
 
 

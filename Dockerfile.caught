@@ -1,0 +1,3 @@
+# Test only: today's guard with the old-report bug put back, to see whether the mismatch check notices.
+FROM havenby/night-guardian:checked
+RUN sed -i "s/ and name != REPORT_FILE:/:/" /sandbox/app/guardian/guardian.py && ! grep -q "name != REPORT_FILE" /sandbox/app/guardian/guardian.py

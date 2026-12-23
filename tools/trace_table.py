@@ -5,7 +5,7 @@ import json, statistics as st, sys
 for p in sys.argv[1:]:
     R = [json.loads(l) for l in open(p, encoding="utf-8")]
     seen = lambda r: r.get("summary_in_prompt") or any(t["name"] == "read" for t in r["tools"])
-    good = [r for r in R if not r["code"] and r["report"] and seen(r) and not r.get("repeated")]
+    good = [r for r in R if not r["code"] and r["report"] and seen(r) and not r.get("repeated") and not r.get("mismatch")]
     tok = lambda r: sum(sum(c["usage"].values()) for c in r["chats"] if c["usage"])
     prompt = lambda r: (lambda u: u["input"] + u["cacheRead"] + u["cacheWrite"] if u else 0)(r["chats"][0]["usage"])
     med = lambda f, rs: round(st.median(map(f, rs))) if rs else None

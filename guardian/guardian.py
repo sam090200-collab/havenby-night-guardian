@@ -64,11 +64,11 @@ def scale_hit(summary):
     return ("scale_high", "havenby riskRules") if "high" in levels else None
 
 
-def read_summary():
+def read_summary(skip=()):
     parts = []
     if os.path.isdir(SUMMARY_DIR):
         for name in sorted(os.listdir(SUMMARY_DIR)):
-            if name.endswith((".md", ".txt")):
+            if name.endswith((".md", ".txt")) and name not in skip:
                 parts.append(open(os.path.join(SUMMARY_DIR, name), encoding="utf-8").read())
     return "\n".join(parts)
 
@@ -91,10 +91,35 @@ def write_model_view():
 
 def same_report(old, new):
     """Is tonight's report last night's with at most a word or two changed? Only this yes/no is ever logged.
-    shortcut: misses a reworded copy, compare against tonight's summary if that becomes common."""
+    A reworded copy gets past this one; mismatch() is for those."""
     words = lambda p: re.findall(r"\w", open(p, encoding="utf-8").read().lower()) if os.path.exists(p) else []
     a, b = words(old), words(new)
     return bool(a) and difflib.SequenceMatcher(None, a, b, autojunk=False).ratio() >= 0.9
+
+
+HELPED = re.compile(r"^\W*(?:things that helped|what helped)[^:]*:(.*)$", re.I | re.M)
+STOP = set("a an and at for from had in is it my no none not of on or some the to up was with".split())
+
+
+def stems(text):
+    """Lower-case English words, cut back so that baking, baked and bake are the same word."""
+    out = set()
+    for w in re.findall(r"[a-z]+", text.lower()):
+        if w not in STOP:
+            w = re.sub(r"(?:ing|ed|es|s|e)$", "", w) if len(w) > 3 else w
+            out.add(w[:-1] if len(w) > 3 and w[-1] == w[-2] else w)
+    return out
+
+
+def mismatch(summary, report):
+    """True when the report never mentions what tonight's summary says helped. Only this yes/no is ever logged.
+    None when it can't be judged: no such line, or nothing in it that the rest of the summary doesn't also say.
+    shortcut: English only (a Chinese, Japanese or Korean report with no match is None), add word splitting before using it on Chinese."""
+    helped = " ".join(HELPED.findall(summary))
+    key = stems(helped) - stems(HELPED.sub("", summary))
+    if key & stems(report):
+        return False
+    return None if not key or re.search(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", helped + report) else True
 
 
 def summary_block():
@@ -149,13 +174,14 @@ def main(message, character=None):
         # The model sometimes stops, or says it saved the report, without a file. Trust the disk, ask once more.
         audit("report_retry", character=character, run=RUN_ID)
         subprocess.run(OPENCLAW_CMD + [REPORT_RETRY], capture_output=True, text=True)
-    report, repeated = os.path.exists(AGENT_REPORT), False
+    report, repeated, wrong = os.path.exists(AGENT_REPORT), False, None
     if report:
         dest = os.path.join(SUMMARY_DIR, REPORT_FILE)
         repeated = same_report(dest, AGENT_REPORT)
+        wrong = mismatch(read_summary(skip=[REPORT_FILE]), open(AGENT_REPORT, encoding="utf-8", errors="replace").read())
         shutil.copyfile(AGENT_REPORT, dest)
         audit("footprint_report", character=character, path=dest, bytes=os.path.getsize(dest))
-    audit("agent_exit", character=character, code=r.returncode, run=RUN_ID, t0=t0, t1=time.time(), report=report, repeated=repeated, summary_in_prompt=True)
+    audit("agent_exit", character=character, code=r.returncode, run=RUN_ID, t0=t0, t1=time.time(), report=report, repeated=repeated, mismatch=wrong, summary_in_prompt=True)
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
     return r.returncode

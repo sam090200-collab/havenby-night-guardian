@@ -24,7 +24,7 @@ a{color:inherit;text-decoration-color:var(--lamp);text-underline-offset:3px}
 section{padding-top:clamp(48px,6vw,80px)}footer{padding:56px 0 72px;color:var(--muted)}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--magenta);outline-offset:3px}
-.arms{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:24px}
+.arms{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
 .arms button{position:relative;text-align:left;background:#fff;border:1px solid var(--line);padding:18px 20px;transition:background .2s,color .2s}
 .arms button:hover{border-color:var(--ink)}
 .arms button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -64,7 +64,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;color:var(--mut
 
 <section aria-labelledby="h-arms">
 <h2 id="h-arms">Pick a version</h2>
-<p class="dim">Each fix was switched on alone, then all together. The same 30 nights were run on every version.</p>
+<p class="dim">Each fix was switched on alone, then all together. The first six ran the same 30 nights. The last two ran 30 new ones, to test a check that spots a wrong report without sending its text.</p>
 <div class="arms" id="arms"></div>
 </section>
 
@@ -87,14 +87,16 @@ const ARMS = [
   ["prompt", "Summary in prompt only", "Tonight's summary is handed over up front, and a missing report is asked for once more."],
   ["all", "All three fixes", "Fresh session, four tools, summary in the prompt, one second ask. Every trace looked complete. Then I read the reports: many were last night's, copied."],
   ["tonight", "All, plus no old report", "Last night's report is no longer in the prompt, and a copied report is now an error in the trace. Run later than the others, on its own."],
+  ["caught", "Old bug back, new check on", "The copying bug was put back on purpose, with a new check: does the report mention what tonight's summary says helped? Only the yes or no is sent. 30 nights the check had never seen."],
+  ["checked", "Everything on, new nights", "The current code on the same 30 new nights."],
 ];
 const $ = id => document.getElementById(id), data = {};
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const saw = r => r.summary_in_prompt || r.tools.some(t => t.name === "read");
-const why = r => r.code ? "agent_exit_nonzero" : !r.report ? "report_missing" : !saw(r) ? "summary_not_read" : r.repeated ? "report_repeated" : "";
+const why = r => r.code ? "agent_exit_nonzero" : !r.report ? "report_missing" : !saw(r) ? "summary_not_read" : r.repeated ? "report_repeated" : r.mismatch ? "report_mismatch" : "";
 // The test plants a different "what helped" every night and looks for it in the report. Sentry never sees that.
 const about = {}, level = r => why(r) ? 2 : about[r.run] ? 0 : 1;
-const MARK = ["✓", "!", "✕"], CLS = ["", "warn", "bad"], SAY = ["really done", "looked done, wrong night", "not done"];
+const MARK = ["✓", "!", "✕"], CLS = ["", "warn", "bad"], SAY = ["really done", "looked done, wrong report", "not done"];
 const usage = c => c.usage ? c.usage.input + c.usage.cacheRead + c.usage.cacheWrite + c.usage.output : null;
 const fmt = n => n.toLocaleString("en-US");
 const press = (box, i) => [...box.children].forEach((b, j) => b.setAttribute("aria-pressed", i === j));
@@ -126,7 +128,7 @@ function showNight(arm, i) {
   $("trace").replaceChildren(
     el("h3", { textContent: `Night ${i + 1}: ${MARK[level(r)]} ${SAY[level(r)]}` }),
     el("div", { className: "verdict" }, fact("Exit code", String(r.code)), fact("Had tonight's summary", saw(r) ? "yes" : "no"), fact("Report on disk", r.report ? (r.retried ? "yes, after a second ask" : "yes") : "no"),
-      fact("Report is about tonight", !r.report ? "no report" : about[r.run] ? "yes" : "no"), fact("error.type in Sentry", w || "none"), fact("Tokens", fmt(total))),
+      fact("Report matches tonight", !r.report ? "no report" : about[r.run] ? "yes" : "no"), fact("error.type in Sentry", w || "none"), fact("Tokens", fmt(total))),
     key, el("table", {}, el("thead", {}, head), body),
     el("details", {}, el("summary", { textContent: "Everything Sentry was given for this night" }), el("pre", { textContent: JSON.stringify(r, null, 1) })));
 }
@@ -134,7 +136,7 @@ function showNight(arm, i) {
 function showArm(k) {
   const [arm, , text] = ARMS[k], R = data[arm];
   press($("arms"), k);
-  $("note").textContent = text + " ✓ really done, ! looked done but the report is not about tonight, ✕ not done.";
+  $("note").textContent = text + " ✓ really done, ! looked done but the report does not match that night, ✕ not done.";
   $("nights").replaceChildren(...R.map((r, i) => {
     const w = why(r), v = level(r), b = el("button", { className: CLS[v], textContent: MARK[v], title: `Night ${i + 1}: ${w || SAY[v]}`, onclick: () => showNight(arm, i) });
     b.setAttribute("aria-label", `Night ${i + 1}, ${w || SAY[v]}`);

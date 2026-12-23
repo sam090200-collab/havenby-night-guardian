@@ -84,6 +84,14 @@ assert "mood: ok" not in g.summary_block() and "mood-summary" in g.summary_block
 assert [l["repeated"] for l in map(json.loads, open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")) if l["event"] == "agent_exit"][-2:] == [False, True]
 assert any(json.loads(l)["event"] == "footprint_report" for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8"))
 
+# A report that misses what tonight's summary says helped is noticed, without the words being logged
+S = "# Mood summary\n- Context: looking after a baby\n- Things that helped today: looking at the stars\n"
+assert g.mismatch(S, "What helped: a starry sky, stars everywhere") is False
+assert g.mismatch(S, "What helped: looking after the café plants") is True  # "looking" is in the context line too
+assert g.mismatch(S, "今天看了星星") is None and g.mismatch("- Mood: tired", "anything") is None
+assert g.mismatch("Things that helped today: baking bread", "She baked.") is False
+assert not {"stars", "sky"} & set(open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8").read().split())
+
 # Redaction before the model
 from redact import redact
 t, n = redact("call me 0912-345-678 or 02-2345-6789, mail a.b@x.tw, id A123456789, key nvapi-abcDEF1234567890, card 4111 1111 1111 1111")

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Which fix did the work? One sandbox per version, nights interleaved (run inside WSL as root).
 
-    python3 tools/ablation.py run 30      # resumable: rounds already in the log are skipped
+    python3 tools/ablation.py run 30 [VERSION...]     # resumable: rounds already in the log are skipped
     python3 tools/ablation.py collect [VERSION...]   # content-free metadata -> docs/runs/sentry/ablation-*.jsonl
 
 Every round is the same night (same summary, message, character) on every version, one after the other,
 in a rotating order. "none" and "all" are the images before and after the fixes; the others switch on one fix each.
-"tonight" adds the last fix and was run later, on its own.
+"tonight" adds the last fix and was run later, on its own. "caught" and "checked" test the mismatch check on new nights:
+"caught" is today's code with the old-report bug put back (Dockerfile.caught), "checked" is today's code.
 """
 import base64, json, os, random, subprocess, sys, time
 
@@ -17,7 +18,8 @@ CMD = "openclaw agent --local --agent night-guardian --session-key agent:night-g
 ARMS = {"none": ("trace", "shared", False), "session": ("trace", "night-%d", False), "tools": ("trace", "shared", True),
         "prompt": ("final", "shared", False), "all": ("final", "night-%d", True),
         # Found by reading the "all" reports: they copied last night's. Added after the others had run.
-        "tonight": ("tonight", "night-%d", True)}
+        "tonight": ("tonight", "night-%d", True),
+        "caught": ("caught", "night-%d", True), "checked": ("checked", "night-%d", True)}
 # (what helped, how to recognise it in tonight's report, context, message). Synthetic.
 NIGHTS = [
     ("playing the piano", "piano|琴", "caring for a parent after work", "I am still awake. Taking care of my mom is exhausting, can you stay with me a bit?"),
@@ -27,9 +29,22 @@ NIGHTS = [
     ("baking bread", "bak|bread|麵包|烘焙", "argument with a sister", "I had a fight with my sister and I keep replaying it."),
     ("watering the plants", "plant|植物|澆|盆栽|花", "exam week", "Exam week. I am tired of studying and tired of worrying."),
     ("sketching", "sketch|素描|畫", "night shifts", "Just got home from a night shift and the flat is so quiet."),
-    ("a jigsaw puzzle", "jigsaw|puzzle|拼圖", "friend moved away", "My best friend moved away today. The house feels empty."),
+    ("a jigsaw puzzle", "jigsaw|puzzle|拼圖|拼图|谜题|謎題", "friend moved away", "My best friend moved away today. The house feels empty."),
     ("looking at the stars", r"\bstars?\b|stargaz|星", "looking after a baby", "The baby finally fell asleep but now I can't."),
     ("singing in the car", r"\bsing(ing)?\b|\bsang\b|唱|歌", "long commute", "Long day, long commute. I do not want to be alone with it."),
+]
+# Written after the mismatch check was finished, and never used to adjust it.
+NEW_NIGHTS = [
+    ("a long bath", "bath|浴|澡", "too many meetings", "Eight meetings today. My head is still in the last one."),
+    ("calling grandma", "grandma|grandmother|奶奶|外婆|阿嬤", "homesick abroad", "I miss home tonight. Everyone there is asleep."),
+    ("feeding the ducks", "duck|鴨", "lost a job last month", "Another rejection letter. I do not know what I am doing wrong."),
+    ("folding laundry", "laundry|衣", "newly divorced", "The bed is too big now. Can you talk to me for a while?"),
+    ("riding a bicycle", "bicycl|bik|cycl|ride|riding|單車|腳踏車|自行車", "noisy neighbours", "They are loud again upstairs and I have to be up at six."),
+    ("reading a detective novel", "detective|novel|read|小說|書", "waiting for test results", "The results come tomorrow. I can't stop checking the clock."),
+    ("making dumplings", "dumpling|餃", "first year teaching", "The kids did not listen to me at all today."),
+    ("an old comedy film", "comedy|film|movie|喜劇|電影", "back pain", "My back hurts whichever way I lie down."),
+    ("petting the neighbour's cat", r"\bcats?\b|貓", "money worries", "I keep doing the maths on rent and it never works out."),
+    ("photographing the sunset", "photo|sunset|picture|夕陽|照", "a fight with my boss", "My boss shouted at me in front of everyone."),
 ]
 CHARACTERS = ("neighbor3", "dad", "class2")
 
@@ -64,7 +79,8 @@ def setup(names):
 
 
 def night(name, i):
-    helped, seen, context, message = NIGHTS[i % len(NIGHTS)]
+    nights = NEW_NIGHTS if name in ("caught", "checked") else NIGHTS
+    helped, seen, context, message = nights[i % len(nights)]
     summary = f"# Mood summary (synthetic demo data)\n- Night: {i + 1}\n- Mood trend this week: tired, slightly better yesterday\n- Context: {context}\n- Things that helped today: {helped}\n"
     put(name, "/sandbox/summary/mood-summary.md", summary.encode())
     key = ARMS[name][1]
@@ -79,11 +95,11 @@ def night(name, i):
             "about_tonight": bool(hits and hits[0].strip() not in ("", "0")), "seconds": round(time.time() - t0, 1)}
 
 
-def run(n):
+def run(n, names):
     done = {(r["arm"], r["night"]) for r in map(json.loads, open(LOG, encoding="utf-8"))} if os.path.exists(LOG) else set()
-    setup([a for a in ARMS if any((a, i + 1) not in done for i in range(n))])  # finished versions need no sandbox
+    setup([a for a in names if any((a, i + 1) not in done for i in range(n))])  # finished versions need no sandbox
     for i in range(n):
-        order = list(ARMS)
+        order = list(names)
         random.Random(i).shuffle(order)
         for name in order:
             if (name, i + 1) in done:
@@ -109,4 +125,4 @@ def collect(names):
 
 
 if __name__ == "__main__":
-    collect(sys.argv[2:] or ARMS) if sys.argv[1] == "collect" else run(int(sys.argv[2]))
+    collect(sys.argv[2:] or ARMS) if sys.argv[1] == "collect" else run(int(sys.argv[2]), sys.argv[3:] or list(ARMS))
