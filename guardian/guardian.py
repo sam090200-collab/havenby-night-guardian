@@ -11,7 +11,8 @@ Layer 2: everything else goes to the OpenClaw agent in the chosen character's
 
 Usage: python3 guardian.py [--character ID] "message from the user tonight"
 """
-import json, os, re, shutil, subprocess, sys, time
+import json, os, re, shutil, subprocess, sys, time, uuid
+from contextlib import contextmanager
 from redact import redact
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -33,6 +34,17 @@ def audit(event, **kw):
     os.makedirs(os.path.dirname(AUDIT), exist_ok=True)
     with open(AUDIT, "a", encoding="utf-8") as f:
         f.write(json.dumps({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "src": "guardian", "event": event, **kw}, ensure_ascii=False) + "\n")
+
+
+RUN_ID = uuid.uuid4().hex[:12]
+
+
+@contextmanager
+def step(name):
+    """Audit how long one guard step took. Timing only: tools/trace_to_sentry.py turns these into spans."""
+    t0 = time.time()
+    yield
+    audit("step", run=RUN_ID, name=name, t0=t0, t1=time.time())
 
 
 def crisis_hit(*texts):
@@ -88,17 +100,20 @@ def lang_of(text):
 
 
 def main(message, character=None):
+    t0 = time.time()
     summary = read_summary()
     # The summary is scanned too: injected text in a diary can't switch the crisis rule off.
-    hit = scale_hit(summary) or crisis_hit(message, summary)
+    with step("crisis_rules"):
+        hit = scale_hit(summary) or crisis_hit(message, summary)
     if hit:
         audit("crisis_rule", character=character, level=hit[0], phrase=hit[1], decision="fixed_reply", model_called=False)
         print(RULES["reply"][lang_of(message)])
         return 0
     # Crisis check above saw the original words; the model only ever sees the redacted ones.
-    message, removed = redact(message)
-    for k, v in write_model_view().items():
-        removed[k] = removed.get(k, 0) + v
+    with step("redact"):
+        message, removed = redact(message)
+        for k, v in write_model_view().items():
+            removed[k] = removed.get(k, 0) + v
     prompt = message
     if character:
         card = load_characters().get(character)
@@ -112,11 +127,12 @@ def main(message, character=None):
     if os.path.exists(AGENT_REPORT):
         os.remove(AGENT_REPORT)
     r = subprocess.run(OPENCLAW_CMD + [prompt], capture_output=True, text=True)
-    if os.path.exists(AGENT_REPORT):
+    report = os.path.exists(AGENT_REPORT)
+    if report:
         dest = os.path.join(SUMMARY_DIR, "footprint-report.md")
         shutil.copyfile(AGENT_REPORT, dest)
         audit("footprint_report", character=character, path=dest, bytes=os.path.getsize(dest))
-    audit("agent_exit", character=character, code=r.returncode)
+    audit("agent_exit", character=character, code=r.returncode, run=RUN_ID, t0=t0, t1=time.time(), report=report)
     sys.stdout.write(r.stdout)
     sys.stderr.write(r.stderr)
     return r.returncode

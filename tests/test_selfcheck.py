@@ -34,7 +34,7 @@ assert g.main("hi", "no-such-character") == 2
 assert g.main("想死") == 0
 assert g.main("睡不著") == 0
 log = [json.loads(l) for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")]
-log = [l for l in log if l.get("character") != "no-such-character"]
+log = [l for l in log if l.get("character") != "no-such-character" and l["event"] != "step"]
 assert log[0]["event"] == "crisis_rule" and log[0]["model_called"] is False
 assert log[1]["event"] == "agent_run"
 
@@ -51,6 +51,24 @@ assert [o["id"] for o in out] == [1, 2, 3, 4], p.stderr
 assert out[1]["result"]["tools"][0]["name"] == "find_support_resources"
 assert "0800-507272" in out[2]["result"]["content"][0]["text"]
 assert out[3]["result"]["isError"] is True
+# Trace metadata: nothing private gets through, crisis runs are not reported at all
+import trace_meta as tm
+ev = lambda seq, src, typ, **d: {"ts": f"2026-12-23T00:00:{seq:02d}.000Z", "seq": seq, "source": src, "type": typ, "data": d}
+chats, tools = tm.spans([
+    ev(1, "runtime", "prompt.submitted", prompt="PRIVATE"),
+    ev(3, "transcript", "assistant.message", message={"model": "m", "stopReason": "toolUse", "content": "PRIVATE",
+        "usage": {"input": 5, "output": 2, "cacheRead": 7, "cacheWrite": 0}}),
+    ev(4, "runtime", "tool.call", toolCallId="a", name="read", args="PRIVATE"),
+    ev(6, "runtime", "tool.result", toolCallId="a", name="read", success=False, result="PRIVATE"),
+    ev(9, "transcript", "assistant.message", message={"model": "m", "stopReason": "stop", "usage": {"usageReport": {"state": "unavailable"}}})])
+assert [c["t1"] - c["t0"] for c in chats] == [2, 3] and tools[0]["t1"] - tools[0]["t0"] == 2 and tools[0]["ok"] is False
+assert chats[0]["usage"]["cacheRead"] == 7 and chats[1]["usage"] is None
+assert "PRIVATE" not in json.dumps([chats, tools])
+audit_lines = [json.loads(l) for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8")]
+assert sum(l["event"] == "crisis_rule" for l in audit_lines) == 1
+reported = tm.runs(audit_lines)
+assert len(reported) == 1 and [x["name"] for x in reported[0]["steps"]][-2:] == ["crisis_rules", "redact"]
+
 # The agent's workspace report is filed next to the summaries and audited
 import shutil
 g.SUMMARY_DIR = os.path.join(tmp, "summary")
