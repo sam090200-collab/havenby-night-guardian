@@ -98,6 +98,7 @@ def same_report(old, new):
 
 
 HELPED = re.compile(r"^\W*(?:things that helped|what helped)[^:]*:(.*)$", re.I | re.M)
+NIGHT = re.compile(r"^\W*(?:night|date)\W+(.*\w)", re.I | re.M)
 STOP = set("a an and at for from had in is it my no none not of on or some the to up was with".split())
 
 
@@ -112,14 +113,19 @@ def stems(text):
 
 
 def mismatch(summary, report):
-    """True when the report never mentions what tonight's summary says helped. Only this yes/no is ever logged.
-    None when it can't be judged: no such line, or nothing in it that the rest of the summary doesn't also say.
+    """True when the report doesn't name tonight, or leaves out anything tonight's summary says helped. Only this yes/no is ever logged.
+    None when it can't be judged: the summary names no night or nothing that helped, or an item has no word of its own.
     shortcut: English only (a Chinese, Japanese or Korean report with no match is None), add word splitting before using it on Chinese."""
+    night = NIGHT.search(summary)
+    if night and not re.search(r"^\W*(?:night|date)\W+" + re.escape(night[1]) + r"(?!\w)", report, re.I | re.M):
+        return True
     helped = " ".join(HELPED.findall(summary))
-    key = stems(helped) - stems(HELPED.sub("", summary))
-    if key & stems(report):
-        return False
-    return None if not key or re.search(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", helped + report) else True
+    items = [stems(i) for i in re.split(r"[,;]|\band\b", helped) if i.strip()]
+    rest, said = stems(HELPED.sub("", summary)), stems(report)
+    keys = [item - rest - set().union(*items[:n], *items[n + 1:]) for n, item in enumerate(items)]
+    if any(key and not key & said for key in keys):
+        return None if re.search(r"[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]", helped + report) else True
+    return False if night and keys and all(keys) else None
 
 
 def summary_block():

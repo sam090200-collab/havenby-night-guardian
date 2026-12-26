@@ -56,7 +56,7 @@ def send(run):
     elif run.get("repeated"):
         fail(root, "report_repeated")  # last night's report, saved again
     elif run.get("mismatch"):
-        fail(root, "report_mismatch")  # does not mention what tonight's summary says helped
+        fail(root, "report_mismatch")  # does not name tonight, or leaves out something tonight's summary says helped
     root.end(run["t1"])
 
 

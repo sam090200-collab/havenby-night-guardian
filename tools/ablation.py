@@ -7,7 +7,8 @@
 Every round is the same night (same summary, message, character) on every version, one after the other,
 in a rotating order. "none" and "all" are the images before and after the fixes; the others switch on one fix each.
 "tonight" adds the last fix and was run later, on its own. "caught" and "checked" test the mismatch check on new nights:
-"caught" is today's code with the old-report bug put back (Dockerfile.caught), "checked" is today's code.
+"caught" is "checked" with the old-report bug put back (Dockerfile.caught). Both ran the check as it was in commit 1d05211,
+which looked for one thing that helped and not for the night.
 """
 import base64, json, os, random, subprocess, sys, time
 

@@ -85,11 +85,27 @@ assert [l["repeated"] for l in map(json.loads, open(os.environ["HAVENBY_AUDIT_LO
 assert any(json.loads(l)["event"] == "footprint_report" for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8"))
 
 # A report that misses what tonight's summary says helped is noticed, without the words being logged
-S = "# Mood summary\n- Context: looking after a baby\n- Things that helped today: looking at the stars\n"
-assert g.mismatch(S, "What helped: a starry sky, stars everywhere") is False
-assert g.mismatch(S, "What helped: looking after the café plants") is True  # "looking" is in the context line too
-assert g.mismatch(S, "今天看了星星") is None and g.mismatch("- Mood: tired", "anything") is None
-assert g.mismatch("Things that helped today: baking bread", "She baked.") is False
+S = "# Mood summary\n- Night: 3\n- Context: looking after a baby\n- Things that helped today: looking at the stars\n"
+assert g.mismatch(S, "Night: 3\nWhat helped: a starry sky, stars everywhere") is False
+assert g.mismatch(S, "Night: 3\nWhat helped: looking after the café plants") is True  # "looking" is in the context line too
+assert g.mismatch(S, "Night: 3\n今天看了星星") is None and g.mismatch("- Mood: tired", "anything") is None
+assert g.mismatch("Night: 4\nThings that helped today: baking bread", "Night: 4\nShe baked.") is False
+# Every item counts, a word two items share proves neither, and without a night in the summary nothing can pass
+three = "Date: 2026-12-18\nThings that helped before: warm tea, a warm bath and talking to a friend"
+assert g.mismatch(three, "**Date:** 2026-12-18\nTea, a bath, and a talk with a friend") is False
+assert g.mismatch(three, "Date: 2026-12-18\nwarm tea and a friend") is True
+assert g.mismatch(three, "Date: 2026-12-1\ntea, bath, friend") is True
+assert g.mismatch("Things that helped today: tea", "tea") is None and g.mismatch("Things that helped today: tea", "toast") is True
+
+# Two fixed cases, run through the guard: the same thing helped on both nights, so only the night tells the reports apart
+TONIGHT = "# Mood summary\n- Night: 12\n- Context: homesick\n- Things that helped today: a long bath, calling grandma\n"
+for label, saved, rejected in [("yesterday's report", "Night: 11\nHelped: a long bath and calling grandma", True),
+                               ("tonight's fresh report", "Night: 12\nHelped: a call with grandma, then a long bath", False)]:
+    open(os.path.join(g.SUMMARY_DIR, "mood-summary.md"), "w", encoding="utf-8").write(TONIGHT)
+    g.OPENCLAW_CMD = [sys.executable, "-c", f"open({g.AGENT_REPORT!r}, 'w').write({saved!r})"]
+    assert g.main("cannot sleep") == 0
+    last = json.loads(open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8").read().splitlines()[-1])
+    assert last["mismatch"] is rejected, (label, last["mismatch"])
 assert not {"stars", "sky"} & set(open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8").read().split())
 
 # Redaction before the model
