@@ -92,6 +92,7 @@ assert verdict(S, f"Run: {R}\nWhat helped: a starry sky, stars everywhere") == (
 assert verdict(S, f"Run: {R}\nWhat helped: looking after the café plants") == (True, "0 of 1")  # "looking" is in the context line too
 assert verdict(S, f"Run: {R}\n今天看了星星") == (None, "0 of 1") and verdict("- Mood: tired", f"Run: {R}") == (None, "0 of 0")
 assert verdict("Things that helped today: baking bread", f"- **Run:** {R}\nShe baked.") == (False, "1 of 1")
+assert [g.check_report("b7d4e0ae256a", S, f"{l}\nstars")["named_tonight"] for l in ("RUN:  b7d4e0ae256a ", "Run: B7D4E0AE256A")] == [True, False]  # a miscopied id is not excused by its case
 # Every item counts, and a word two items share proves neither
 three = "Things that helped before: warm tea, a warm bath and talking to a friend"
 assert verdict(three, f"Run: {R}\nTea, a bath, and a talk with a friend") == (False, "3 of 3")

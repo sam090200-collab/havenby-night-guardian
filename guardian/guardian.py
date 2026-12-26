@@ -124,7 +124,7 @@ def check_report(run, summary, report):
     items = [stems(i) for i in re.split(r"[,;]|\band\b", helped) if i.strip()]
     rest, said = stems(HELPED.sub("", summary)), stems(report)
     keys = [item - rest - set().union(*items[:n], *items[n + 1:]) for n, item in enumerate(items)]
-    named = bool(re.search(rf"^\W*run\W+{run}\b", report, re.I | re.M))
+    named = bool(re.search(rf"^\W*(?i:run)\W+{run}\b", report, re.M))  # the id itself is case-sensitive
     matched = sum(bool(key & said) for key in keys)
     if not named:
         wrong = True
