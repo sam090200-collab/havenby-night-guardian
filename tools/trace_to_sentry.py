@@ -26,8 +26,13 @@ def send(run):
     root = span("gen_ai.invoke_agent", AGENT, run["t0"], **{"havenby.run": run["run"], "havenby.report_written": run["report"],
                 "havenby.summary_in_prompt": run.get("summary_in_prompt", False), "havenby.report_retried": run.get("retried", False),
                 "havenby.report_repeated": run.get("repeated", False)})
-    if run.get("mismatch") is not None:  # absent when it could not be judged
-        root.set_attribute("havenby.report_mismatch", run["mismatch"])
+    if run["report"] and "mismatch" in run:
+        root.set_attribute("havenby.report_check", {True: "rejected", False: "passed", None: "not_judged"}[run["mismatch"]])
+        for k in ("named_tonight", "items_matched", "items_listed"):
+            if k in run:
+                root.set_attribute("havenby." + k, run[k])
+        if run["mismatch"] is not None:
+            root.set_attribute("havenby.report_mismatch", run["mismatch"])
     for g in run["steps"]:
         span("gen_ai.execute_tool", g["name"], g["t0"], root, **{"gen_ai.tool.name": g["name"], "havenby.layer": "guard"}).end(g["t1"])
     for c in run["chats"]:

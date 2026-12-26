@@ -85,27 +85,46 @@ assert [l["repeated"] for l in map(json.loads, open(os.environ["HAVENBY_AUDIT_LO
 assert any(json.loads(l)["event"] == "footprint_report" for l in open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8"))
 
 # A report that misses what tonight's summary says helped is noticed, without the words being logged
-S = "# Mood summary\n- Night: 3\n- Context: looking after a baby\n- Things that helped today: looking at the stars\n"
-assert g.mismatch(S, "Night: 3\nWhat helped: a starry sky, stars everywhere") is False
-assert g.mismatch(S, "Night: 3\nWhat helped: looking after the café plants") is True  # "looking" is in the context line too
-assert g.mismatch(S, "Night: 3\n今天看了星星") is None and g.mismatch("- Mood: tired", "anything") is None
-assert g.mismatch("Night: 4\nThings that helped today: baking bread", "Night: 4\nShe baked.") is False
-# Every item counts, a word two items share proves neither, and without a night in the summary nothing can pass
-three = "Date: 2026-12-18\nThings that helped before: warm tea, a warm bath and talking to a friend"
-assert g.mismatch(three, "**Date:** 2026-12-18\nTea, a bath, and a talk with a friend") is False
-assert g.mismatch(three, "Date: 2026-12-18\nwarm tea and a friend") is True
-assert g.mismatch(three, "Date: 2026-12-1\ntea, bath, friend") is True
-assert g.mismatch("Things that helped today: tea", "tea") is None and g.mismatch("Things that helped today: tea", "toast") is True
+R = g.RUN_ID
+verdict = lambda summary, report: (lambda c: (c["mismatch"], f"{c['items_matched']} of {c['items_listed']}"))(g.check_report(R, summary, report))
+S = "# Mood summary\n- Context: looking after a baby\n- Things that helped today: looking at the stars\n"
+assert verdict(S, f"Run: {R}\nWhat helped: a starry sky, stars everywhere") == (False, "1 of 1")
+assert verdict(S, f"Run: {R}\nWhat helped: looking after the café plants") == (True, "0 of 1")  # "looking" is in the context line too
+assert verdict(S, f"Run: {R}\n今天看了星星") == (None, "0 of 1") and verdict("- Mood: tired", f"Run: {R}") == (None, "0 of 0")
+assert verdict("Things that helped today: baking bread", f"- **Run:** {R}\nShe baked.") == (False, "1 of 1")
+# Every item counts, and a word two items share proves neither
+three = "Things that helped before: warm tea, a warm bath and talking to a friend"
+assert verdict(three, f"Run: {R}\nTea, a bath, and a talk with a friend") == (False, "3 of 3")
+assert verdict(three, f"Run: {R}\nwarm tea and a friend") == (True, "2 of 3")
+assert verdict(three, "tea, bath, friend") == (True, "3 of 3")  # everything but the run
 
-# Two fixed cases, run through the guard: the same thing helped on both nights, so only the night tells the reports apart
-TONIGHT = "# Mood summary\n- Night: 12\n- Context: homesick\n- Things that helped today: a long bath, calling grandma\n"
-for label, saved, rejected in [("yesterday's report", "Night: 11\nHelped: a long bath and calling grandma", True),
-                               ("tonight's fresh report", "Night: 12\nHelped: a call with grandma, then a long bath", False)]:
-    open(os.path.join(g.SUMMARY_DIR, "mood-summary.md"), "w", encoding="utf-8").write(TONIGHT)
+
+def night(summary, saved):
+    """One night through the guard, with a stand-in for the model that saves this report. Returns what was logged and filed."""
+    open(os.path.join(g.SUMMARY_DIR, "mood-summary.md"), "w", encoding="utf-8").write(summary)
     g.OPENCLAW_CMD = [sys.executable, "-c", f"open({g.AGENT_REPORT!r}, 'w').write({saved!r})"]
     assert g.main("cannot sleep") == 0
-    last = json.loads(open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8").read().splitlines()[-1])
-    assert last["mismatch"] is rejected, (label, last["mismatch"])
+    return json.loads(open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8").read().splitlines()[-1]), open(os.path.join(g.SUMMARY_DIR, "footprint-report.md"), encoding="utf-8").read()
+
+
+# Two fixed cases: the same things helped on both nights, so only the run tells the reports apart
+TONIGHT = "# Mood summary\n- Context: homesick\n- Things that helped today: a long bath, calling grandma\n"
+old, _ = night(TONIGHT, "Run: 0123456789ab\nHelped: a long bath and calling grandma")
+assert old["mismatch"] is True and old["named_tonight"] is False, "yesterday's report must be rejected"
+new, _ = night(TONIGHT, f"Run: {R}\nHelped: a call with grandma, then a long bath")
+assert new["mismatch"] is False and new["items_matched"] == new["items_listed"] == 2, "tonight's fresh report must pass"
+assert R in g.summary_block()  # the model is given the id it has to copy
+
+# "Can't judge" is its own outcome, and twice in a row it is written on the filed report
+one, filed = night("# Mood summary\n- What was good: tea\n", f"Run: {R}\nHelped: tea")
+assert one["mismatch"] is None and "could not check" not in filed
+two, filed = night("# Mood summary\n- What was good: tea\n", f"Run: {R}\nHelped: tea")
+assert two["mismatch"] is None and filed.count("could not check") == 1 and two["repeated"] is True
+assert night("# Mood summary\n- What was good: tea\n", f"Run: {'0' * 12}\nHelped: tea")[0]["repeated"] is True  # a new id or the note doesn't hide a copy
+assert not g.crisis_hit(*g.UNCHECKED.values())  # the filed report is scanned the next night
+import trace_meta
+meta = trace_meta.runs([one, new, {k: v for k, v in one.items() if k != "mismatch"}])
+assert [m.get("mismatch", "no check") for m in meta] == [None, False, "no check"] and meta[1]["items_matched"] == 2
 assert not {"stars", "sky"} & set(open(os.environ["HAVENBY_AUDIT_LOG"], encoding="utf-8").read().split())
 
 # Redaction before the model

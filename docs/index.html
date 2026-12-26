@@ -128,7 +128,7 @@ function showNight(arm, i) {
   $("trace").replaceChildren(
     el("h3", { textContent: `Night ${i + 1}: ${MARK[level(r)]} ${SAY[level(r)]}` }),
     el("div", { className: "verdict" }, fact("Exit code", String(r.code)), fact("Had tonight's summary", saw(r) ? "yes" : "no"), fact("Report on disk", r.report ? (r.retried ? "yes, after a second ask" : "yes") : "no"),
-      fact("Report matches tonight", !r.report ? "no report" : about[r.run] ? "yes" : "no"), fact("error.type in Sentry", w || "none"), fact("Tokens", fmt(total))),
+      fact("Report matches tonight", !r.report ? "no report" : about[r.run] ? "yes" : "no"), fact("What the check said", !("mismatch" in r) || !r.report ? "no check" : r.mismatch === null ? "could not judge" : r.mismatch ? "rejected" : "passed"), fact("error.type in Sentry", w || "none"), fact("Tokens", fmt(total))),
     key, el("table", {}, el("thead", {}, head), body),
     el("details", {}, el("summary", { textContent: "Everything Sentry was given for this night" }), el("pre", { textContent: JSON.stringify(r, null, 1) })));
 }

@@ -53,7 +53,9 @@ def runs(audit_lines):
         elif a["event"] == "report_retry":
             retried.add(a["run"])
         elif a["event"] == "agent_exit" and "run" in a:  # only runs that reached the model have one
-            out.append({**{k: a[k] for k in ("run", "t0", "t1", "code", "report")}, "summary_in_prompt": a.get("summary_in_prompt", False), "repeated": a.get("repeated", False), "mismatch": a.get("mismatch"),
+            out.append({**{k: a[k] for k in ("run", "t0", "t1", "code", "report")}, "summary_in_prompt": a.get("summary_in_prompt", False), "repeated": a.get("repeated", False),
+                        # Verdict and counts only. Left out when that version had no such check, so null always means "couldn't judge".
+                        **{k: a[k] for k in ("mismatch", "named_tonight", "items_matched", "items_listed") if k in a},
                         "retried": a["run"] in retried, "steps": steps.get(a["run"], [])})
     return out
 
